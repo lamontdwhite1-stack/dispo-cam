@@ -3,1017 +3,1172 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>DISPO — Disposable Film Camera</title>
+<title>Xiaomi 14 Camera — Leica</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
-
-  :root{
-    --amber:#ffb300;
-    --stamp:#ff7b00;
-    --ink:#f5f2ec;
-    --dim:rgba(245,242,236,.55);
-    --faint:rgba(245,242,236,.28);
-    --panel:rgba(16,16,18,.72);
-    --line:rgba(255,255,255,.09);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-  html,body{height:100%;background:#000;color:var(--ink);font-family:'Archivo',sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
-  .mono{font-family:'JetBrains Mono',monospace}
-
-  /* ---------- Viewfinder ---------- */
-  #stage{position:fixed;inset:0;background:#000}
-  #view{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  #camVideo{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-
-  /* rule of thirds */
-  #grid{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}
-  #grid.on{opacity:1}
-  #grid::before,#grid::after{content:"";position:absolute;background:rgba(255,255,255,.16)}
-  #grid::before{left:33.333%;top:0;width:1px;height:100%;box-shadow:33.333vw 0 0 rgba(255,255,255,.16)}
-  #grid::after{top:33.333%;left:0;height:1px;width:100%;box-shadow:0 33.333vh 0 rgba(255,255,255,.16)}
-
-  /* level line */
-  #horizon{position:absolute;left:50%;top:50%;width:120px;height:1px;background:rgba(255,179,0,.0);transform:translate(-50%,-50%);pointer-events:none;transition:background .3s}
-  #horizon.on{background:rgba(255,179,0,.55)}
-
-  /* focus reticle */
-  #reticle{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border:1.5px solid var(--amber);border-radius:6px;opacity:0;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.25), inset 0 0 12px rgba(255,179,0,.12)}
-  #reticle::after{content:"";position:absolute;right:-14px;top:50%;width:8px;height:1.5px;background:var(--amber)}
-  #reticle.pop{animation:retpop .45s cubic-bezier(.2,1.4,.3,1)}
-  @keyframes retpop{0%{transform:scale(1.35);opacity:0}25%{opacity:1}100%{transform:scale(1);opacity:1}}
-  #reticle.fade{transition:opacity .6s;opacity:0!important}
-
-  /* countdown + capture flash */
-  #count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:120px;font-weight:700;color:#fff;text-shadow:0 4px 40px rgba(0,0,0,.6);opacity:0;pointer-events:none}
-  #blink{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-
-  /* ---------- Chrome (top / bottom UI) ---------- */
-  .bar{position:absolute;left:0;right:0;display:flex;align-items:center;z-index:20}
-  #topbar{top:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 8px;justify-content:space-between;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
-  #botbar{bottom:0;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px);flex-direction:column;gap:10px;background:linear-gradient(0deg,rgba(0,0,0,.62),transparent)}
-
-  .brand{display:flex;align-items:baseline;gap:8px}
-  .brand b{font-weight:800;letter-spacing:.22em;font-size:15px}
-  .brand span{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:.08em}
-
-  .tbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(12px);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;position:relative}
-  .tbtn.on{color:#000;background:var(--amber);border-color:var(--amber)}
-  .tbtn .mini{position:absolute;bottom:-4px;right:-4px;background:#000;border:1px solid var(--line);color:var(--amber);font-family:'JetBrains Mono',monospace;font-size:8px;padding:1px 4px;border-radius:6px}
-  .trow{display:flex;gap:8px;align-items:center}
-
-  /* readout HUD */
-  #readout{display:flex;gap:12px;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--dim);letter-spacing:.05em}
-  #readout b{color:var(--ink);font-weight:500}
-  #readout .warn{color:var(--amber)}
-
-  /* film stock chips */
-  #stocks{display:flex;gap:6px;justify-content:flex-start;overflow-x:auto;width:100%;padding:2px;scrollbar-width:none}
-  #stocks::-webkit-scrollbar{display:none}
-  .chip{flex:none}
-  .chip{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(12px);color:var(--dim);font-size:10.5px;font-weight:700;letter-spacing:.14em;cursor:pointer;transition:all .2s}
-  .chip.on{color:#000;background:var(--ink);border-color:var(--ink)}
-  .chip.kodak.on{background:var(--amber);border-color:var(--amber)}
-  .chip.fuji.on{background:#7fd4a8;border-color:#7fd4a8}
-
-  /* manual rail */
-  #rail{width:100%;max-width:520px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(16px);padding:9px 12px 11px}
-  #paramTabs{display:flex;justify-content:space-between;margin-bottom:8px}
-  .ptab{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:var(--faint);padding:4px 7px;border-radius:7px;cursor:pointer;font-weight:700}
-  .ptab.on{color:var(--amber);background:rgba(255,179,0,.12)}
-  .ptab.locked{opacity:.35}
-  #dialRow{display:flex;align-items:center;gap:12px}
-  #dialVal{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink);min-width:74px;text-align:right;font-weight:700}
-  #dialWrap{flex:1;position:relative;height:30px}
-  #dialTicks{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
-  #dialTicks i{width:1px;height:8px;background:rgba(255,255,255,.22);display:block}
-  #dialTicks i:nth-child(odd){height:5px;background:rgba(255,255,255,.13)}
-  input[type=range]#dial{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;position:relative;z-index:2;cursor:ew-resize}
-  input[type=range]#dial::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.18);border-radius:2px}
-  input[type=range]#dial::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:26px;background:var(--amber);border-radius:2px;margin-top:-12px;box-shadow:0 0 10px rgba(255,179,0,.8)}
-  input[type=range]#dial::-moz-range-track{height:2px;background:rgba(255,255,255,.18)}
-  input[type=range]#dial::-moz-range-thumb{width:3px;height:26px;background:var(--amber);border:none;border-radius:2px}
-  #modeRow{display:flex;justify-content:space-between;align-items:center;margin-top:7px}
-  #modeRow .lbl{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--faint);letter-spacing:.14em}
-  #amToggle{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
-  #amToggle button{padding:5px 13px;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:.12em;background:transparent;color:var(--dim);border:none;cursor:pointer}
-  #amToggle button.on{background:var(--ink);color:#000}
-
-  /* shutter row */
-  #shutterRow{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:520px;margin:0 auto;padding:0 8px}
-  #rollBtn{width:48px;height:48px;border-radius:10px;border:1.5px solid rgba(255,255,255,.35);background:#111 center/cover no-repeat;cursor:pointer;position:relative;overflow:hidden}
-  #rollBtn::after{content:"ROLL";position:absolute;left:0;right:0;bottom:0;font-family:'JetBrains Mono',monospace;font-size:7px;letter-spacing:.2em;text-align:center;color:rgba(255,255,255,.85);background:rgba(0,0,0,.45);padding:1px 0}
-  #rollCount{position:absolute;top:-6px;right:-6px;z-index:3;background:var(--amber);color:#000;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;border-radius:999px;padding:2px 6px}
-  #shutter{width:74px;height:74px;border-radius:50%;border:4px solid var(--ink);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .08s}
-  #shutter:active{transform:scale(.93)}
-  #shutter i{width:58px;height:58px;border-radius:50%;background:var(--ink);display:block;transition:background .2s}
-  #shutter.rec i{background:#e5484d;border-radius:14px}
-  #flipBtn{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(12px);color:var(--ink);font-size:17px;cursor:pointer}
-
-  /* ---------- Sheets / drawers ---------- */
-  .sheet{position:fixed;inset:0;z-index:40;background:rgba(4,4,6,.9);backdrop-filter:blur(18px);display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s}
-  .sheet.open{opacity:1;pointer-events:auto}
-  .sheet header{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 12px}
-  .sheet h2{font-size:13px;letter-spacing:.22em;font-weight:800}
-  .xbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px;cursor:pointer}
-  #rollGrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px}
-  #rollGrid img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;cursor:pointer;background:#111}
-  #rollEmpty{flex:1;display:none;align-items:center;justify-content:center;color:var(--faint);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.15em;text-align:center;padding:30px}
-
-  .setrow{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid var(--line)}
-  .setrow .t{font-size:13.5px;font-weight:600}
-  .setrow .d{font-size:11px;color:var(--dim);margin-top:2px;max-width:230px;line-height:1.45}
-  .tgl{width:50px;height:30px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
-  .tgl::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
-  .tgl.on{background:var(--amber)}
-  .tgl.on::after{left:23px}
-
-  #viewer{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column}
-  #viewer.open{display:flex}
-  #viewerImg{flex:1;width:100%;object-fit:contain;min-height:0}
-  #viewerBar{display:flex;gap:10px;justify-content:center;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 16px)}
-  .vbtn{flex:1;max-width:150px;padding:13px 0;border-radius:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-family:'Archivo',sans-serif;font-size:12px;font-weight:700;letter-spacing:.12em;cursor:pointer}
-  .vbtn.primary{background:var(--ink);color:#000;border-color:var(--ink)}
-
-  /* ---------- Gate ---------- */
-  #gate{position:fixed;inset:0;z-index:60;background:#050505;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px;text-align:center;gap:0}
-  #gate .badge{width:74px;height:74px;border-radius:20px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:30px;background:linear-gradient(145deg,#17171a,#0a0a0c);margin-bottom:22px}
-  #gate h1{font-size:30px;font-weight:800;letter-spacing:.3em;text-indent:.3em}
-  #gate .sub{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--dim);letter-spacing:.18em;margin-top:10px;line-height:1.9}
-  #gate p{font-size:13px;color:var(--dim);line-height:1.65;max-width:300px;margin-top:18px}
-  #startBtn{margin-top:32px;background:var(--ink);color:#000;border:none;font-family:'Archivo',sans-serif;font-weight:800;letter-spacing:.18em;font-size:13px;padding:16px 38px;border-radius:999px;cursor:pointer}
-  #gateErr{margin-top:16px;color:#e5484d;font-size:12px;line-height:1.5;max-width:300px;display:none}
-  #gate .foot{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--faint);letter-spacing:.2em}
-
-  #toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%) translateY(8px);z-index:55;background:rgba(20,20,22,.92);border:1px solid var(--line);color:var(--ink);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.06em;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;white-space:nowrap}
-  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-
-  /* capture mode + rec badge + roll video thumbs */
-  #capMode{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel);backdrop-filter:blur(12px);margin:0 auto}
-  #capMode button{padding:7px 20px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.16em;background:transparent;color:var(--dim);border:none;cursor:pointer}
-  #capMode button.on{background:var(--ink);color:#000}
-  #capMode button.on.vid{background:#e5484d;color:#fff}
-  #recBadge{position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;transform:translateX(-50%);z-index:21;display:none;align-items:center;gap:7px;background:rgba(0,0,0,.55);border:1px solid var(--line);backdrop-filter:blur(10px);padding:6px 13px;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.1em}
-  #recBadge.on{display:flex}
-  #recBadge i{width:8px;height:8px;border-radius:50%;background:#e5484d;animation:recpulse 1.1s infinite}
-  @keyframes recpulse{0%,100%{opacity:1}50%{opacity:.25}}
-  #rollGrid video{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#111;cursor:pointer}
-  .vwrap{position:relative}
-  .vbadge{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:9px;font-family:'JetBrains Mono',monospace;padding:2px 7px;border-radius:6px;letter-spacing:.12em;pointer-events:none}
-  #viewerVid{flex:1;width:100%;object-fit:contain;min-height:0;background:#000}
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@1,600&display=swap');
+  html,body{height:100%;background:#000;overscroll-behavior:none;}
+  body{font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;}
+  .leica-red{background:radial-gradient(circle at 30% 30%,#ef4444,#b91c1c);}
+  @keyframes shutterFlash{0%{opacity:.9}100%{opacity:0}}
+  .flash-active{animation:shutterFlash 180ms ease-out forwards;}
+  @keyframes focusPulse{0%{transform:scale(1.25);opacity:.4}100%{transform:scale(1);opacity:1}}
+  .focus-anim{animation:focusPulse 220ms ease-out;}
+  @keyframes countPop{0%{transform:scale(1.6);opacity:0}25%{opacity:1}100%{transform:scale(1);opacity:1}}
+  .count-anim{animation:countPop 700ms ease-out;}
+  .no-scrollbar::-webkit-scrollbar{display:none}
+  .no-scrollbar{scrollbar-width:none}
+  input[type=range]{-webkit-appearance:none;appearance:none;background:rgba(255,255,255,.25);border-radius:9999px;height:4px;outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:20px;width:20px;border-radius:50%;background:#f5c518;border:2px solid #fff;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.5);}
+  .mode-item{transition:all .18s ease;}
+  .sheet{transition:transform .28s cubic-bezier(.32,.72,.24,1),opacity .28s ease;}
 </style>
 </head>
-<body>
+<body class="text-white h-full flex flex-col overflow-hidden antialiased bg-black">
 
-<!-- ======================= VIEWFINDER ======================= -->
-<div id="stage">
-  <canvas id="view"></canvas>
-  <video id="camVideo" playsinline muted autoplay></video>
-  <div id="grid"></div>
-  <div id="horizon"></div>
-  <div id="reticle"></div>
-  <div id="count"></div>
-  <div id="blink"></div>
-  <div id="recBadge"><i></i><span id="recTime">0:00</span></div>
-
-  <!-- top bar -->
-  <div class="bar" id="topbar">
-    <div class="brand"><b>DISPO</b><span>FILM CAMERA · 35MM</span></div>
-    <div class="trow">
-      <button class="tbtn" id="flashBtn" title="Flash">⚡</button>
-      <button class="tbtn" id="timerBtn" title="Timer">◷<span class="mini" id="timerMini" style="display:none">3</span></button>
-      <button class="tbtn" id="gridBtn" title="Grid">▦</button>
-      <button class="tbtn" id="setBtn" title="Settings">⚙</button>
-    </div>
-  </div>
-
-  <!-- bottom bar -->
-  <div class="bar" id="botbar">
-    <div id="readout" class="mono">
-      <span>ISO <b id="roISO">400</b></span>
-      <span>SS <b id="roSS">1/125</b></span>
-      <span>EV <b id="roEV">0.0</b></span>
-      <span>WB <b id="roWB">5600K</b></span>
-      <span id="roHW" class="warn" style="display:none">HW</span>
+  <!-- ======= TOP BAR (Xiaomi style) ======= -->
+  <header class="relative z-30 px-5 pt-4 pb-1">
+    <div class="flex items-center justify-between text-neutral-200">
+      <button id="flashBtn" class="top-icon flex flex-col items-center gap-0.5 w-10"><i class="ph ph-lightning text-[22px]"></i><span class="text-[8px] tracking-wide" id="flashLabel">Off</span></button>
+      <button id="hdrBtn" class="top-icon flex flex-col items-center gap-0.5 w-10"><span class="text-[13px] font-bold tracking-tighter border border-current rounded px-1 leading-tight">HDR</span><span class="text-[8px] tracking-wide" id="hdrLabel">Auto</span></button>
+      <button id="aiBtn" class="top-icon flex flex-col items-center gap-0.5 w-10 text-yellow-400"><span class="text-[13px] font-bold tracking-tighter border border-current rounded px-1 leading-tight">AI</span><span class="text-[8px] tracking-wide">On</span></button>
+      <button id="timerBtn" class="top-icon flex flex-col items-center gap-0.5 w-10"><i class="ph ph-timer text-[22px]"></i><span class="text-[8px] tracking-wide" id="timerLabel">Off</span></button>
+      <button id="filterBtn" class="top-icon flex flex-col items-center gap-0.5 w-10"><i class="ph ph-magic-wand text-[22px]"></i><span class="text-[8px] tracking-wide">Filters</span></button>
+      <button id="expandBtn" class="top-icon flex flex-col items-center gap-0.5 w-10"><i class="ph ph-caret-down text-[22px]" id="expandIcon"></i><span class="text-[8px] tracking-wide">More</span></button>
     </div>
 
-    <div id="stocks">
-      <button class="chip kodak on" data-stock="kodak">KODAK</button>
-      <button class="chip fuji" data-stock="fuji">FUJI</button>
-      <button class="chip" data-stock="gold">GOLD 200</button>
-      <button class="chip" data-stock="mono">MONO</button>
-      <button class="chip" data-stock="party">PARTY</button>
-      <button class="chip" data-stock="dream">DREAM</button>
-      <button class="chip" data-stock="fisheye">FISHEYE</button>
-      <button class="chip" data-stock="y94">1994</button>
-    </div>
-
-    <div id="rail">
-      <div id="paramTabs">
-        <span class="ptab on" data-p="ev">EV</span>
-        <span class="ptab" data-p="iso">ISO</span>
-        <span class="ptab" data-p="ss">SHUTTER</span>
-        <span class="ptab" data-p="wb">WB</span>
-        <span class="ptab" data-p="focus">FOCUS</span>
-        <span class="ptab" data-p="zoom">ZOOM</span>
+    <!-- Expanded quick-settings panel (Xiaomi chevron panel) -->
+    <div id="expandPanel" class="sheet hidden mt-3 bg-neutral-900/95 backdrop-blur rounded-2xl p-4 border border-white/10">
+      <div class="text-[10px] uppercase tracking-widest text-neutral-400 mb-2">Aspect ratio</div>
+      <div class="flex gap-2 mb-4" id="arRow">
+        <button class="ar-chip flex-1 py-1.5 rounded-lg text-xs font-medium bg-yellow-400 text-black" data-ar="3:4">3:4</button>
+        <button class="ar-chip flex-1 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 text-neutral-300" data-ar="9:16">9:16</button>
+        <button class="ar-chip flex-1 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 text-neutral-300" data-ar="1:1">1:1</button>
+        <button class="ar-chip flex-1 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 text-neutral-300" data-ar="full">Full</button>
       </div>
-      <div id="dialRow">
-        <div id="dialWrap">
-          <div id="dialTicks"></div>
-          <input type="range" id="dial" min="-20" max="20" step="1" value="0">
+      <div class="grid grid-cols-4 gap-3 text-center text-[10px] text-neutral-300">
+        <button id="gridToggle" class="flex flex-col items-center gap-1"><span class="w-11 h-11 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-grid-four text-lg"></i></span>Grid</button>
+        <button id="tiltToggle" class="flex flex-col items-center gap-1"><span class="w-11 h-11 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-aperture text-lg"></i></span>Tilt-shift</button>
+        <button id="macroToggle" class="flex flex-col items-center gap-1"><span class="w-11 h-11 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-flower text-lg"></i></span>Macro</button>
+        <button id="settingsBtn" class="flex flex-col items-center gap-1"><span class="w-11 h-11 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-gear text-lg"></i></span>Settings</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======= VIEWFINDER STAGE ======= -->
+  <main id="stage" class="relative flex-1 flex items-center justify-center overflow-hidden">
+    <!-- Aspect-ratio preview box (Xiaomi letterboxes the preview) -->
+    <div id="arBox" class="relative overflow-hidden bg-neutral-950" style="width:100%;">
+      <video id="camVideo" autoplay playsinline muted class="hidden"></video>
+      <canvas id="vf" class="w-full h-full block"></canvas>
+
+      <!-- Grid lines -->
+      <div id="gridOverlay" class="hidden absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-40 z-10">
+        <div class="border-r border-b border-white/70"></div><div class="border-r border-b border-white/70"></div><div class="border-b border-white/70"></div>
+        <div class="border-r border-b border-white/70"></div><div class="border-r border-b border-white/70"></div><div class="border-b border-white/70"></div>
+        <div class="border-r border-white/70"></div><div class="border-r border-white/70"></div><div></div>
+      </div>
+
+      <!-- Tap-to-focus box -->
+      <div id="focusBox" class="hidden absolute w-16 h-16 border-2 border-yellow-400 rounded-sm z-20 pointer-events-none"></div>
+      <!-- EV sun rail (appears after tap focus, Xiaomi style) -->
+      <div id="evRail" class="hidden absolute z-20 flex-col items-center gap-1 bg-black/35 rounded-full px-1 py-2">
+        <i class="ph ph-sun text-yellow-300 text-sm"></i>
+        <input id="evRange" type="range" min="-2" max="2" step="0.1" value="0" class="w-24" style="writing-mode:vertical-lr;direction:rtl;height:96px;width:4px;">
+      </div>
+
+      <!-- Shutter flash -->
+      <div id="flashFx" class="absolute inset-0 bg-white opacity-0 pointer-events-none z-30"></div>
+
+      <!-- Countdown -->
+      <div id="countNum" class="hidden absolute inset-0 z-30 flex items-center justify-center text-[110px] font-bold text-white drop-shadow-[0_2px_18px_rgba(0,0,0,.7)] pointer-events-none">3</div>
+
+      <!-- Recording timer -->
+      <div id="recBadge" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 items-center gap-2 bg-black/50 rounded-full px-3 py-1">
+        <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"></span><span id="recTime" class="text-xs font-mono">00:00</span>
+      </div>
+
+      <!-- Long exposure progress -->
+      <div id="leBadge" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-black/55 rounded-full px-3 py-1 text-xs font-mono">Capturing… <span id="leTime">0.0s</span></div>
+
+      <!-- Imported-photo chip -->
+      <div id="importChip" class="hidden absolute top-3 left-3 z-30 items-center gap-2 bg-black/60 backdrop-blur rounded-full pl-3 pr-1.5 py-1 border border-white/15">
+        <span class="text-[10px] font-semibold tracking-widest text-amber-300">IMPORTED PHOTO</span>
+        <button id="backToLiveBtn" class="bg-white text-black text-[10px] font-bold rounded-full px-2 py-1">BACK TO LIVE</button>
+      </div>
+
+      <!-- Camera inactive fallback -->
+      <div id="fallback" class="hidden absolute inset-0 bg-neutral-950/97 flex flex-col items-center justify-center p-6 text-center z-40">
+        <div class="w-14 h-14 rounded-full bg-neutral-800 flex items-center justify-center text-red-500 mb-3 border border-neutral-700">
+          <i class="ph ph-camera-slash text-2xl"></i>
         </div>
-        <div id="dialVal">±0.0</div>
-      </div>
-      <div id="modeRow">
-        <span class="lbl" id="hwNote">PRO MANUAL ENGINE</span>
-        <div id="amToggle">
-          <button id="amAuto" class="on">AUTO</button>
-          <button id="amMan">MANUAL</button>
+        <h3 class="text-base font-semibold mb-1">Live Camera Inactive</h3>
+        <p class="text-xs text-neutral-400 mb-4 max-w-xs">The live camera needs this page open on an HTTPS link (a file preview can't reach the camera) and camera permission allowed for Safari. You can still import a photo and run it through the Leica engine.</p>
+        <div class="flex gap-2">
+          <button id="retryBtn" class="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-xs font-semibold shadow-lg"><i class="ph ph-camera mr-1"></i>Start Live Camera</button>
+          <button id="importBtnFb" class="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 rounded-lg text-xs font-semibold"><i class="ph ph-image mr-1"></i>Import Photo</button>
         </div>
       </div>
     </div>
+  </main>
 
-    <div id="capMode">
-      <button id="cmPhoto" class="on">PHOTO</button>
-      <button id="cmVideo">VIDEO</button>
+  <!-- ======= BOTTOM DECK ======= -->
+  <footer class="relative z-30 pt-1 pb-5 px-4">
+    <!-- Leica look pill + lens line -->
+    <div class="flex items-center justify-between mb-2 px-1">
+      <button id="lookPill" class="flex items-center gap-2 bg-neutral-900/85 border border-white/10 rounded-full pl-1.5 pr-3 py-1">
+        <span class="leica-red w-5 h-5 rounded-full flex items-center justify-center"><span class="font-serif italic font-bold text-[8px] text-white">L</span></span>
+        <span id="lookPillText" class="text-[11px] font-semibold tracking-wide">Leica Authentic</span>
+        <i class="ph ph-caret-down text-[10px] text-neutral-400"></i>
+      </button>
+      <span class="text-[9px] font-mono text-neutral-500 tracking-tight">LEICA VARIO-SUMMILUX 1:1.6-2.2/14-75 ASPH.</span>
     </div>
 
-    <div id="shutterRow">
-      <div style="position:relative">
-        <div id="rollBtn"></div>
-        <span id="rollCount" style="display:none">0</span>
+    <!-- Portrait master-lens bar -->
+    <div id="portraitBar" class="hidden mb-2">
+      <div class="flex gap-2 overflow-x-auto no-scrollbar py-1" id="mlRow">
+        <button class="ml-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-neutral-900 border border-neutral-700 text-neutral-300" data-ml="35">35mm · B&amp;W lens</button>
+        <button class="ml-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-neutral-900 border border-neutral-700 text-neutral-300" data-ml="50">50mm · Swirly bokeh</button>
+        <button class="ml-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-white text-black border border-white" data-ml="75">75mm · Portrait</button>
+        <button class="ml-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-neutral-900 border border-neutral-700 text-neutral-300" data-ml="90">90mm · Soft focus</button>
       </div>
-      <button id="shutter"><i></i></button>
-      <button id="flipBtn">⟲</button>
+      <div class="flex items-center gap-3 px-2 mt-1">
+        <span class="text-[10px] font-mono text-neutral-400">ƒ/<span id="bokehVal">1.6</span></span>
+        <input id="bokehRange" type="range" min="0" max="100" value="55" class="flex-1">
+        <span class="text-[10px] text-neutral-500">Bokeh</span>
+      </div>
+    </div>
+
+    <!-- Pro parameter bar (Xiaomi Pro mode) -->
+    <div id="proBar" class="hidden mb-2">
+      <div id="proSliderWrap" class="hidden items-center gap-3 px-2 pb-2">
+        <span id="proSliderLabel" class="text-[10px] font-mono text-yellow-400 w-14">ISO</span>
+        <input id="proRange" type="range" class="flex-1">
+        <span id="proSliderVal" class="text-[10px] font-mono text-neutral-300 w-12 text-right">Auto</span>
+      </div>
+      <div class="flex justify-between px-1" id="proRow">
+        <button class="pro-param flex flex-col items-center w-14" data-p="lens"><span class="text-[10px] text-neutral-400">LENS</span><span class="text-xs font-semibold pro-val" data-v="lens">23mm</span></button>
+        <button class="pro-param flex flex-col items-center w-14" data-p="wb"><span class="text-[10px] text-neutral-400">WB</span><span class="text-xs font-semibold pro-val" data-v="wb">Auto</span></button>
+        <button class="pro-param flex flex-col items-center w-14" data-p="s"><span class="text-[10px] text-neutral-400">S</span><span class="text-xs font-semibold pro-val" data-v="s">Auto</span></button>
+        <button class="pro-param flex flex-col items-center w-14" data-p="iso"><span class="text-[10px] text-neutral-400">ISO</span><span class="text-xs font-semibold pro-val" data-v="iso">Auto</span></button>
+        <button class="pro-param flex flex-col items-center w-14" data-p="ev"><span class="text-[10px] text-neutral-400">EV</span><span class="text-xs font-semibold pro-val" data-v="ev">0.0</span></button>
+      </div>
+    </div>
+
+    <!-- Zoom dots (Xiaomi style) -->
+    <div id="zoomRow" class="flex items-center justify-center gap-5 mb-2.5 text-neutral-300">
+      <button class="zoom-dot text-[11px] font-mono px-1" data-zoom="0.6" data-mm="14" data-ap="2.2">0.6</button>
+      <button class="zoom-dot text-[11px] font-mono px-1 text-white font-bold" data-zoom="1" data-mm="23" data-ap="1.6">1×</button>
+      <button class="zoom-dot text-[11px] font-mono px-1" data-zoom="2" data-mm="46" data-ap="1.6">2</button>
+      <button class="zoom-dot text-[11px] font-mono px-1" data-zoom="3.2" data-mm="75" data-ap="2.0">3.2</button>
+      <button class="zoom-dot text-[11px] font-mono px-1" data-zoom="5" data-mm="115" data-ap="2.0">5</button>
+      <button class="zoom-dot text-[11px] font-mono px-1" data-zoom="10" data-mm="230" data-ap="2.0">10</button>
+    </div>
+
+    <!-- Mode carousel -->
+    <nav id="modeBar" class="flex items-center justify-center gap-6 mb-3.5 text-[15px]">
+      <button class="mode-item text-neutral-500" data-mode="pro">Pro</button>
+      <button class="mode-item text-neutral-500" data-mode="video">Video</button>
+      <button class="mode-item text-white font-semibold" data-mode="photo">Photo</button>
+      <button class="mode-item text-neutral-500" data-mode="portrait">Portrait</button>
+      <button class="mode-item text-neutral-500" data-mode="night">Night</button>
+      <button class="mode-item text-neutral-500" data-mode="more">More</button>
+    </nav>
+
+    <!-- Shutter row -->
+    <div class="flex items-center justify-between px-6">
+      <button id="thumbBtn" class="relative w-11 h-11 rounded-lg overflow-hidden border border-white/25 bg-neutral-900 flex items-center justify-center">
+        <img id="thumbImg" class="hidden w-full h-full object-cover" alt="">
+        <i id="thumbIcon" class="ph ph-image text-xl text-neutral-300"></i>
+        <span class="absolute bottom-0 right-0 bg-yellow-400 text-black rounded-tl-md px-0.5 leading-none"><i class="ph ph-plus text-[9px] font-bold"></i></span>
+      </button>
+      <button id="shutterBtn" class="w-[70px] h-[70px] rounded-full border-4 border-white flex items-center justify-center active:scale-95 transition">
+        <span id="shutterInner" class="w-[54px] h-[54px] rounded-full bg-white block transition-all"></span>
+      </button>
+      <button id="flipBtn" class="w-11 h-11 rounded-full bg-neutral-900/90 border border-white/15 flex items-center justify-center text-neutral-200 active:scale-95 transition">
+        <i class="ph ph-camera-rotate text-[22px]"></i>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ======= LEICA LOOK SHEET ======= -->
+  <div id="lookSheet" class="sheet hidden fixed inset-x-0 bottom-0 z-40 bg-neutral-950/97 backdrop-blur border-t border-white/10 rounded-t-3xl p-5 pb-8">
+    <div class="flex items-center justify-between mb-1">
+      <h3 class="font-semibold text-sm">Leica photographic style</h3>
+      <button class="closeSheet text-neutral-400 p-1" data-close="lookSheet"><i class="ph ph-x text-lg"></i></button>
+    </div>
+    <p class="text-[11px] text-neutral-500 mb-4">The two Leica looks, tuned the way Xiaomi ships them on the 14.</p>
+    <div class="grid grid-cols-2 gap-3">
+      <button class="look-opt text-left rounded-2xl border-2 border-red-600 bg-neutral-900 p-4" data-look="authentic">
+        <div class="leica-red w-6 h-6 rounded-full flex items-center justify-center mb-2"><span class="font-serif italic font-bold text-[9px] text-white">L</span></div>
+        <div class="text-sm font-semibold">Leica Authentic</div>
+        <div class="text-[11px] text-neutral-400 mt-1">True-to-life color, deep shadows, restrained saturation, classic vignette. The documentary look.</div>
+      </button>
+      <button class="look-opt text-left rounded-2xl border-2 border-neutral-800 bg-neutral-900 p-4" data-look="vibrant">
+        <div class="leica-red w-6 h-6 rounded-full flex items-center justify-center mb-2"><span class="font-serif italic font-bold text-[9px] text-white">L</span></div>
+        <div class="text-sm font-semibold">Leica Vibrant</div>
+        <div class="text-[11px] text-neutral-400 mt-1">Brighter, richer color with lifted shadows — the modern, polished Leica look.</div>
+      </button>
     </div>
   </div>
-</div>
 
-<!-- ======================= FILM ROLL ======================= -->
-<div class="sheet" id="rollSheet">
-  <header><h2>FILM ROLL</h2><button class="xbtn" data-close="rollSheet">✕</button></header>
-  <div id="rollEmpty">NO EXPOSURES YET<br><span style="letter-spacing:.05em;font-size:10px">SHOOT YOUR FIRST FRAME</span></div>
-  <div id="rollGrid"></div>
-</div>
-
-<!-- ======================= SETTINGS ======================= -->
-<div class="sheet" id="setSheet">
-  <header><h2>SETTINGS</h2><button class="xbtn" data-close="setSheet">✕</button></header>
-  <div>
-    <div class="setrow"><div><div class="t">Date stamp</div><div class="d">Burns the classic orange lab date into the corner of every frame.</div></div><div class="tgl on" id="tglDate"></div></div>
-    <div class="setrow"><div><div class="t">Print border</div><div class="d">White lab-print border around the finished photo.</div></div><div class="tgl" id="tglBorder"></div></div>
-    <div class="setrow"><div><div class="t">Random light leaks</div><div class="d">Occasional warm leaks, like a worn disposable body. Unpredictable — that's the point.</div></div><div class="tgl on" id="tglLeak"></div></div>
-    <div class="setrow"><div><div class="t">Level line</div><div class="d">Center horizon guide in the viewfinder.</div></div><div class="tgl" id="tglLevel"></div></div>
-    <div class="setrow"><div><div class="t">Full-resolution capture</div><div class="d">Off loads faster; on keeps every pixel the sensor gives the browser.</div></div><div class="tgl on" id="tglFull"></div></div>
+  <!-- ======= FILTER STRIP (Xiaomi filters) ======= -->
+  <div id="filterSheet" class="sheet hidden fixed inset-x-0 bottom-0 z-40 bg-neutral-950/97 backdrop-blur border-t border-white/10 rounded-t-3xl p-5 pb-8">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-semibold text-sm">Filters</h3>
+      <button class="closeSheet text-neutral-400 p-1" data-close="filterSheet"><i class="ph ph-x text-lg"></i></button>
+    </div>
+    <div class="flex gap-2 overflow-x-auto no-scrollbar" id="filterRow">
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="original">Original</button>
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="authentic">L. Authentic</button>
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="vibrant">L. Vibrant</button>
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="natural">L. Natural</button>
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="vivid">L. Vivid</button>
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="sepia">L. Sepia</button>
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="blue">L. Blue</button>
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="bw-nat">L. BW Natural</button>
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="bw-hc">L. BW High Contrast</button>
+    </div>
   </div>
-  <p class="mono" style="padding:18px;font-size:10px;color:var(--faint);letter-spacing:.08em;line-height:1.9">NOTE — ON IPHONE, SAFARI LIMITS TRUE HARDWARE SHUTTER / ISO / FOCUS CONTROL FOR WEB APPS. DISPO USES REAL SENSOR CONTROLS WHEREVER APPLE ALLOWS THEM (MARKED “HW” IN THE READOUT) AND ITS OPTICAL-GRADE PROCESSING ENGINE EVERYWHERE ELSE, SO EVERY DIAL STILL CHANGES THE IMAGE.</p>
-</div>
 
-<!-- ======================= VIEWER ======================= -->
-<div id="viewer">
-  <img id="viewerImg" alt="Exposure">
-  <video id="viewerVid" playsinline controls loop style="display:none"></video>
-  <div id="viewerBar">
-    <button class="vbtn" id="delBtn">DELETE</button>
-    <button class="vbtn primary" id="shareBtn">SAVE / SHARE</button>
-    <button class="vbtn" id="closeViewer">CLOSE</button>
+  <!-- ======= MORE MODES SHEET ======= -->
+  <div id="moreSheet" class="sheet hidden fixed inset-x-0 bottom-0 z-40 bg-neutral-950/97 backdrop-blur border-t border-white/10 rounded-t-3xl p-5 pb-8">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-semibold text-sm">More modes</h3>
+      <button class="closeSheet text-neutral-400 p-1" data-close="moreSheet"><i class="ph ph-x text-lg"></i></button>
+    </div>
+    <div class="grid grid-cols-4 gap-y-5 text-center text-[11px] text-neutral-200">
+      <button class="more-tile flex flex-col items-center gap-1.5" data-more="pro"><span class="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-sliders-horizontal text-xl"></i></span>Pro</button>
+      <button class="more-tile flex flex-col items-center gap-1.5" data-more="50mp"><span class="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center"><span class="text-[11px] font-bold">50MP</span></span>50MP</button>
+      <button class="more-tile flex flex-col items-center gap-1.5" data-more="documents"><span class="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-file-text text-xl"></i></span>Documents</button>
+      <button class="more-tile flex flex-col items-center gap-1.5" data-more="longexp"><span class="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-wave-sine text-xl"></i></span>Long exposure</button>
+      <button class="more-tile flex flex-col items-center gap-1.5" data-more="panorama"><span class="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-panorama text-xl"></i></span>Panorama</button>
+      <button class="more-tile flex flex-col items-center gap-1.5" data-more="supermoon"><span class="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-moon-stars text-xl"></i></span>Supermoon</button>
+      <button class="more-tile flex flex-col items-center gap-1.5" data-more="import"><span class="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-image text-xl"></i></span>Import photo</button>
+      <button class="more-tile flex flex-col items-center gap-1.5" data-more="night"><span class="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-moon text-xl"></i></span>Night</button>
+    </div>
+    <div id="leOptions" class="hidden mt-5">
+      <div class="text-[10px] uppercase tracking-widest text-neutral-400 mb-2">Long exposure style</div>
+      <div class="flex gap-2">
+        <button class="le-chip flex-1 py-2 rounded-lg text-xs font-medium bg-yellow-400 text-black" data-le="neon">Neon trails</button>
+        <button class="le-chip flex-1 py-2 rounded-lg text-xs font-medium bg-neutral-800 text-neutral-300" data-le="crowd">Moving crowd</button>
+        <button class="le-chip flex-1 py-2 rounded-lg text-xs font-medium bg-neutral-800 text-neutral-300" data-le="paint">Light painting</button>
+      </div>
+    </div>
   </div>
-</div>
 
-<!-- ======================= GATE ======================= -->
-<div id="gate">
-  <div class="badge">📸</div>
-  <h1>DISPO</h1>
-  <div class="sub">KODAK · FUJI · DISPOSABLE SCIENCE<br>PRO MANUAL CONTROLS</div>
-  <p>A disposable camera with a pro engine inside — real manual dials, film grain, halation, light leaks and lab date stamps. Nothing leaves your phone.</p>
-  <button id="startBtn">OPEN CAMERA</button>
-  <div id="gateErr"></div>
-  <div class="foot">DISPO · EST. 2026 · SHOOT FILM, NOT SCREENSHOTS</div>
-</div>
+  <!-- ======= SETTINGS SHEET ======= -->
+  <div id="settingsSheet" class="sheet hidden fixed inset-x-0 bottom-0 z-40 bg-neutral-950/97 backdrop-blur border-t border-white/10 rounded-t-3xl p-5 pb-8 max-h-[80vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-semibold text-sm">Camera settings</h3>
+      <button class="closeSheet text-neutral-400 p-1" data-close="settingsSheet"><i class="ph ph-x text-lg"></i></button>
+    </div>
+    <div class="space-y-4 text-sm">
+      <div class="flex items-center justify-between"><span>Leica watermark frame</span><button id="wmToggle" class="w-12 h-7 rounded-full bg-yellow-400 relative transition"><span class="knob absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full transition-all translate-x-5"></span></button></div>
+      <div>
+        <label class="block text-neutral-400 text-xs mb-1.5">Watermark device name</label>
+        <input id="deviceInput" type="text" value="Xiaomi 14" class="w-full bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-yellow-400">
+      </div>
+      <div class="flex items-center justify-between"><span>Leica classic shutter sound</span><button id="soundToggle" class="w-12 h-7 rounded-full bg-yellow-400 relative transition"><span class="knob absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full transition-all translate-x-5"></span></button></div>
+      <div class="flex items-center justify-between"><span>Grid lines</span><button id="gridToggle2" class="w-12 h-7 rounded-full bg-neutral-700 relative transition"><span class="knob absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full transition-all"></span></button></div>
+      <div>
+        <label class="block text-neutral-400 text-xs mb-1.5">Self-timer</label>
+        <div class="flex gap-2" id="timerRow">
+          <button class="timer-chip flex-1 py-1.5 rounded-lg text-xs font-medium bg-yellow-400 text-black" data-timer="0">Off</button>
+          <button class="timer-chip flex-1 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 text-neutral-300" data-timer="3">3s</button>
+          <button class="timer-chip flex-1 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 text-neutral-300" data-timer="5">5s</button>
+          <button class="timer-chip flex-1 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 text-neutral-300" data-timer="10">10s</button>
+        </div>
+      </div>
+      <p class="text-[11px] text-neutral-500 leading-relaxed">Web replica of the Xiaomi 14 camera with Leica imaging, running on your iPhone camera. Looks are simulated in software — the Leica color science, master lenses and watermark frame are recreated as closely as a browser allows.</p>
+    </div>
+  </div>
 
-<div id="toast"></div>
+  <!-- ======= PREVIEW SHEET ======= -->
+  <div id="previewModal" class="hidden fixed inset-0 bg-black z-50 flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3">
+      <span id="previewTitle" class="text-xs font-mono uppercase tracking-widest text-neutral-400">Shot on Xiaomi 14 · Leica</span>
+      <button id="closePreview" class="w-9 h-9 rounded-full bg-neutral-800 flex items-center justify-center"><i class="ph ph-x"></i></button>
+    </div>
+    <div class="flex-1 flex items-center justify-center px-3 overflow-hidden">
+      <img id="previewImg" class="max-w-full max-h-full object-contain rounded-md shadow-2xl" alt="">
+      <video id="previewVideo" class="hidden max-w-full max-h-full rounded-md shadow-2xl" controls playsinline></video>
+    </div>
+    <div class="flex gap-3 px-4 py-4">
+      <button id="dlBtn" class="flex-1 py-3 bg-white text-black font-semibold rounded-xl text-sm flex items-center justify-center gap-2 active:scale-[0.99]"><i class="ph ph-download-simple text-lg"></i>Save</button>
+      <button id="shareBtn" class="px-5 py-3 bg-neutral-800 text-neutral-100 font-medium rounded-xl text-sm border border-neutral-700 flex items-center gap-2"><i class="ph ph-share-network text-lg"></i></button>
+      <button id="importBtnPv" class="px-5 py-3 bg-neutral-800 text-neutral-100 font-medium rounded-xl text-sm border border-neutral-700 flex items-center gap-2"><i class="ph ph-image text-lg"></i>Import</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-neutral-900/95 border border-neutral-700 text-neutral-100 px-4 py-2 rounded-full text-xs font-medium opacity-0 pointer-events-none transition-all z-[60] flex items-center gap-2 shadow-xl">
+    <i class="ph ph-check-circle text-emerald-400"></i><span id="toastMsg">Saved</span>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" class="hidden">
 
 <script>
-'use strict';
-/* ============================================================
-   DISPO — disposable film science + pro manual engine
-   ============================================================ */
+"use strict";
 const $ = id => document.getElementById(id);
-const video = $('camVideo'), view = $('view');
 
+/* Bulletproof storage (chat previews / private mode can block localStorage) */
+const memStore = {};
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return memStore[k] ?? null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){ memStore[k]=v; } }
+};
+
+/* ============================= STATE ============================= */
 const S = {
-  stock:'kodak', mode:'auto',
-  ev:0, iso:400, ss:125, wb:5600, focus:50, zoom:1,
-  flash:false, timer:0, facing:'environment', param:'ev',
-  settings:{date:true, border:false, leak:true, level:false, full:true},
-  hw:{iso:false, ss:false, ev:false, focus:false, zoom:false},
-  stream:null, track:null, capturing:false,
-  dustSeed: Math.random()*100,
-  capMode:'photo', recording:false, recorder:null, recChunks:[],
-  audioStream:null, recT0:0, recInt:null
+  mode: 'photo',            // photo | video | portrait | night | pro | documents | longexp | panorama
+  profile: 'authentic',     // active grade (look or filter)
+  zoom: 1, mm: 23, ap: '1.6',
+  facing: 'environment',
+  aspect: '3:4',
+  timer: 0,
+  flash: 'off',             // off | on | auto
+  hdr: 'auto',              // auto | on | off
+  ai: true,
+  grid: false, tilt: false, macro: false,
+  watermark: store.get('xm_wm') !== '0',
+  sound: store.get('xm_sound') !== '0',
+  device: store.get('xm_device') || 'Xiaomi 14',
+  source: 'live',           // live | import
+  ev: 0,
+  portrait: { lens: '75', bokeh: 0.55 },
+  pro: { lens: 23, wb: 0, sMult: 1, isoGain: 1, ev: 0, active: null },
+  le: { style: 'neon', active: false },
+  hiRes: false,             // 50MP one-shot
+  recording: false
 };
 
-/* Film stock science — lift/gamma/gain curves, grain, halation,
-   vignette, chromatic aberration, edge softness, warmth bias    */
-const STOCKS = {
-  kodak:{ lift:[.058,.050,.030], gain:[1.08,1.00,.89], gamma:.94, sat:1.20, vig:.44, grain:.050, ab:.0042, soft:.38, hal:.55, temp:.10 },
-  fuji: { lift:[.028,.056,.048], gain:[.94,1.04,1.01], gamma:.97, sat:1.08, vig:.38, grain:.046, ab:.0032, soft:.30, hal:.34, temp:-.07 },
-  gold: { lift:[.034,.029,.020], gain:[1.06,1.00,.92], gamma:.98, sat:1.13, vig:.24, grain:.026, ab:.0020, soft:.16, hal:.30, temp:.08 },
-  mono: { lift:[.042,.042,.042], gain:[1.02,1.02,1.02], gamma:.90, sat:0.00, vig:.52, grain:.078, ab:.0008, soft:.26, hal:.22, temp:0 },
-  /* ---- 90s pack: blur, flare, distortion, age ---- */
-  party:  { lift:[.045,.040,.035], gain:[1.10,1.02,.95], gamma:.92, sat:1.26, vig:.58, grain:.058, ab:.0040, soft:.30, hal:.40, temp:.05, flash:.85, flare:.30, leakP:.30 },
-  dream:  { lift:[.078,.062,.078], gain:[1.02,1.00,1.05], gamma:1.00, sat:1.04, vig:.30, grain:.034, ab:.0030, soft:.75, hal:1.25, temp:.02, blur:.85, flare:.35, leakP:.55 },
-  fisheye:{ lift:[.050,.045,.035], gain:[1.06,1.00,.92], gamma:.95, sat:1.16, vig:.62, grain:.045, ab:.0065, soft:.35, hal:.40, temp:.06, distort:.60, flare:.20 },
-  y94:    { lift:[.098,.084,.050], gain:[1.02,.99,.90], gamma:1.03, sat:.80, vig:.46, grain:.062, ab:.0040, soft:.40, hal:.45, temp:.16, dust:1.0, flare:.55, blur:.22, leakP:.85 }
+/* ===================== LEICA GRADE PROFILES ===================== */
+/* Tuned after Xiaomi's two Leica looks + the Leica filter set. */
+const PROFILES = {
+  original:  { name:'Original',            contrast:1.06, saturation:1.05, brightness:1.00, redBoost:1.00, shadowClip:4,  warmth:0,  vignette:0.10 },
+  authentic: { name:'Leica Authentic',     contrast:1.25, saturation:0.96, brightness:0.96, redBoost:1.12, shadowClip:16, warmth:10, vignette:0.45 },
+  vibrant:   { name:'Leica Vibrant',       contrast:1.14, saturation:1.24, brightness:1.03, redBoost:1.07, shadowClip:7,  warmth:5,  vignette:0.22 },
+  natural:   { name:'Leica Natural',       contrast:1.08, saturation:0.92, brightness:1.00, redBoost:1.02, shadowClip:6,  warmth:2,  vignette:0.15 },
+  vivid:     { name:'Leica Vivid',         contrast:1.20, saturation:1.38, brightness:1.02, redBoost:1.10, shadowClip:9,  warmth:4,  vignette:0.25 },
+  sepia:     { name:'Leica Sepia',         contrast:1.16, saturation:0.55, brightness:1.00, redBoost:1.05, shadowClip:10, warmth:38, vignette:0.35, sepia:true },
+  blue:      { name:'Leica Blue',          contrast:1.18, saturation:0.88, brightness:0.99, redBoost:0.98, shadowClip:12, warmth:-26, vignette:0.30, blueShadow:true },
+  'bw-nat':  { name:'Leica BW Natural',    contrast:1.18, saturation:0.0,  brightness:0.99, redBoost:1.0,  shadowClip:12, warmth:0,  vignette:0.32 },
+  'bw-hc':   { name:'Leica BW High Contrast', contrast:1.55, saturation:0.0, brightness:0.93, redBoost:1.0, shadowClip:28, warmth:0,  vignette:0.55 }
 };
-const ISO_STEPS = [100,200,400,800,1600,3200];
-const SS_STEPS  = [15,30,60,125,250,500,1000,2000];
 
-/* ---------------- Camera ---------------- */
-async function initCamera(){
-  stopStream();
-  const constraints = {
-    audio:false,
-    video:{
-      facingMode:{ ideal:S.facing },
-      width:{ ideal:4032 }, height:{ ideal:3024 },
-      frameRate:{ ideal:30 }
-    }
-  };
-  S.stream = await navigator.mediaDevices.getUserMedia(constraints);
-  video.srcObject = S.stream;
-  await video.play();
-  S.track = S.stream.getVideoTracks()[0];
-  probeHardware();
+/* ============================= ELEMENTS ============================= */
+const video = $('camVideo'), canvas = $('vf'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+const stage = $('stage'), arBox = $('arBox');
+const fallback = $('fallback'), toast = $('toast'), toastMsg = $('toastMsg');
+const work = document.createElement('canvas'), wctx = work.getContext('2d');
+const blurC = document.createElement('canvas'), bctx = blurC.getContext('2d');
+const maskC = document.createElement('canvas'), mctx = maskC.getContext('2d');
+let stream = null, importedImg = null, rafId = null;
+let lastShotUrl = null, lastShotKind = 'photo', capturedUrl = null;
+
+function showToast(msg, ms){
+  toastMsg.textContent = msg;
+  toast.classList.remove('opacity-0');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>toast.classList.add('opacity-0'), ms || 2300);
 }
 
-function stopStream(){
-  if(S.stream){ S.stream.getTracks().forEach(t=>t.stop()); S.stream=null; S.track=null; }
+/* =============== LEICA CLASSIC SHUTTER SOUND (WebAudio) =============== */
+function shutterSound(){
+  if (!S.sound) return;
+  try {
+    const ac = shutterSound._ac || (shutterSound._ac = new (window.AudioContext || window.webkitAudioContext)());
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime;
+    // Leica focal-plane clack: two transients (curtain open / close)
+    [0, 0.055].forEach((off, i) => {
+      const len = ac.sampleRate * 0.03, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let j = 0; j < len; j++) d[j] = (Math.random()*2-1) * (1 - j/len);
+      const src = ac.createBufferSource(); src.buffer = buf;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = i ? 2400 : 1600; f.Q.value = 1.1;
+      const g = ac.createGain(); g.gain.setValueAtTime(i ? 0.5 : 0.8, t + off);
+      g.gain.exponentialRampToValueAtTime(0.01, t + off + 0.045);
+      src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t + off);
+    });
+  } catch(e){}
 }
 
-function probeHardware(){
-  let caps = {};
-  try{ caps = S.track.getCapabilities ? S.track.getCapabilities() : {}; }catch(e){}
-  S.hw.iso   = 'iso' in caps;
-  S.hw.ss    = 'exposureTime' in caps;
-  S.hw.ev    = 'exposureCompensation' in caps;
-  S.hw.focus = ('focusDistance' in caps) || ('focusMode' in caps);
-  S.hw.zoom  = 'zoom' in caps;
-  const anyHw = Object.values(S.hw).some(Boolean);
-  $('roHW').style.display = anyHw ? 'inline' : 'none';
-  $('hwNote').textContent = anyHw ? 'HW SENSOR LINK ACTIVE' : 'PRO MANUAL ENGINE';
-}
-
-/* Push dial values to real sensor controls where the OS allows */
-let hwTimer = null;
-function applyHardware(){
-  if(!S.track) return;
-  clearTimeout(hwTimer);
-  hwTimer = setTimeout(async ()=>{
-    const adv = {};
-    if(S.hw.ev) adv.exposureCompensation = S.ev;
-    if(S.mode==='man'){
-      if(S.hw.iso) adv.iso = S.iso;
-      if(S.hw.ss)  adv.exposureTime = 10000 / S.ss; /* 100µs units */
-      if(S.hw.focus){ adv.focusMode = 'manual'; adv.focusDistance = S.focus/100; }
-    } else if(S.hw.focus){
-      adv.focusMode = 'continuous';
-    }
-    if(S.hw.zoom){
-      try{
-        const caps = S.track.getCapabilities();
-        adv.zoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, S.zoom));
-      }catch(e){ adv.zoom = S.zoom; }
-    }
-    if(!Object.keys(adv).length) return;
-    try{ await S.track.applyConstraints({ advanced:[adv] }); }catch(e){ /* unsupported combo — engine covers it */ }
-  }, 60);
-}
-
-function applyTapFocus(x, y){
-  if(!S.track) return;
-  let caps = {};
-  try{ caps = S.track.getCapabilities()||{}; }catch(e){}
-  if('pointsOfInterest' in caps){
-    S.track.applyConstraints({ advanced:[{ pointsOfInterest:[{x,y}] }] }).catch(()=>{});
-  }
-}
-
-/* ---------------- WebGL film pipeline ---------------- */
-const VERT = `
-attribute vec2 p; varying vec2 vUv;
-void main(){ vUv = p*0.5+0.5; gl_Position = vec4(p,0.0,1.0); }`;
-
-const FRAG = `
-precision highp float;
-varying vec2 vUv;
-uniform sampler2D u_tex;
-uniform vec2 u_res, u_vres;
-uniform float u_ev, u_temp, u_gamma, u_sat, u_vig, u_grain, u_seed, u_ab, u_soft, u_hal, u_flash, u_defocus, u_zoom, u_flip, u_leakAmt, u_distort, u_flare, u_dust, u_blur, u_dseed;
-uniform vec3 u_lift, u_gain, u_leakPos;
-uniform vec3 u_leakCol;
-float hash(vec2 q){ return fract(sin(dot(q, vec2(127.1,311.7)))*43758.5453); }
-void main(){
-  vec2 uv = vUv;
-  if(u_flip > 0.5) uv.x = 1.0 - uv.x;
-  /* cover-fit the sensor frame into the canvas */
-  float va = u_vres.x/u_vres.y, ca = u_res.x/u_res.y;
-  vec2 s = vec2(1.0);
-  if(va > ca) s.x = ca/va; else s.y = va/ca;
-  uv = (uv - 0.5) * s + 0.5;
-  uv = (uv - 0.5) / u_zoom + 0.5;
-
-  /* cheap fisheye — barrel distortion from a toy plastic lens */
-  float inFrame = 1.0;
-  if(u_distort > 0.001){
-    vec2 dd2 = uv - 0.5;
-    uv = 0.5 + dd2 * (1.0 + u_distort * dot(dd2, dd2) * 1.9);
-    inFrame = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-  }
-
-  vec2 d = uv - 0.5;
-  float r2 = dot(d,d);
-
-  /* disposable plastic-lens chromatic aberration */
-  float ca2 = u_ab * (0.4 + r2*2.2);
-  vec3 col;
-  col.r = texture2D(u_tex, uv + d*ca2).r;
-  col.g = texture2D(u_tex, uv).g;
-  col.b = texture2D(u_tex, uv - d*ca2).b;
-
-  /* edge softness + manual defocus (multi-tap) */
-  float blurR = (u_soft * smoothstep(0.02, 0.30, r2) + u_defocus) * 0.006;
-  if(blurR > 0.0004){
-    vec3 acc = col;
-    acc += texture2D(u_tex, uv + vec2( blurR, 0.0)).rgb;
-    acc += texture2D(u_tex, uv + vec2(-blurR, 0.0)).rgb;
-    acc += texture2D(u_tex, uv + vec2(0.0,  blurR)).rgb;
-    acc += texture2D(u_tex, uv + vec2(0.0, -blurR)).rgb;
-    col = mix(col, acc/5.0, 0.75);
-  }
-
-  /* all-over dream blur — smeared vaseline-on-the-lens softness */
-  if(u_blur > 0.01){
-    float br = u_blur * 0.005;
-    vec3 acc2 = col;
-    acc2 += texture2D(u_tex, uv + vec2( br,  br)).rgb;
-    acc2 += texture2D(u_tex, uv + vec2(-br,  br)).rgb;
-    acc2 += texture2D(u_tex, uv + vec2( br, -br)).rgb;
-    acc2 += texture2D(u_tex, uv + vec2(-br, -br)).rgb;
-    col = mix(col, acc2/5.0, u_blur*0.8);
-  }
-
-  /* exposure (EV dial + manual ISO/shutter math) */
-  col *= pow(2.0, u_ev);
-
-  /* direct-flash falloff — hot center, fast drop */
-  col *= 1.0 + u_flash * 0.85 * exp(-r2*4.2);
-
-  /* white balance */
-  col.r *= 1.0 + u_temp*0.22;
-  col.b *= 1.0 - u_temp*0.22;
-  col.g *= 1.0 + u_temp*0.03;
-
-  /* film curve: per-channel gamma / gain / lifted blacks */
-  col = pow(max(col, 0.0), vec3(u_gamma)) * u_gain + u_lift;
-
-  /* saturation */
-  float luma = dot(col, vec3(0.299, 0.587, 0.114));
-  col = mix(vec3(luma), col, u_sat);
-
-  /* halation — highlights bloom warm, like cheap film stock */
-  vec3 wide = texture2D(u_tex, uv).rgb;
-  float hl = smoothstep(0.72, 1.05, dot(wide, vec3(0.299,0.587,0.114)) * pow(2.0, u_ev));
-  col += vec3(1.0, 0.32, 0.10) * hl * u_hal * 0.28;
-
-  /* flare — highlights smear sideways + a ghost orb, bargain-lens style */
-  if(u_flare > 0.01){
-    float fa = 0.0;
-    fa += dot(texture2D(u_tex, uv + vec2( 0.05, 0.0)).rgb, vec3(0.333));
-    fa += dot(texture2D(u_tex, uv + vec2(-0.05, 0.0)).rgb, vec3(0.333));
-    fa += dot(texture2D(u_tex, uv + vec2( 0.11, 0.0)).rgb, vec3(0.333)) * 0.7;
-    fa += dot(texture2D(u_tex, uv + vec2(-0.11, 0.0)).rgb, vec3(0.333)) * 0.7;
-    fa /= 3.4;
-    float streak = smoothstep(0.55, 1.0, fa * pow(2.0, u_ev));
-    col += vec3(1.0, 0.85, 0.60) * streak * u_flare * 0.38;
-    float gl2 = dot(texture2D(u_tex, 1.0 - uv).rgb, vec3(0.333));
-    col += vec3(0.45, 0.60, 1.0) * smoothstep(0.70, 1.10, gl2) * u_flare * 0.10;
-  }
-
-  /* light leak */
-  float lk = exp(-pow(distance(uv, u_leakPos.xy) * (1.6 + u_leakPos.z), 2.0)) * u_leakAmt;
-  col += u_leakCol * lk;
-
-  /* vignette — heavier than a phone lens, like a FunSaver */
-  col *= 1.0 - u_vig * smoothstep(0.18, 0.85, r2*1.55);
-
-  /* dust, scratches, blotches — decades in a shoebox */
-  if(u_dust > 0.01){
-    vec2 cell = floor(uv * vec2(340.0, 460.0));
-    float sp = hash(cell + floor(u_dseed)*13.7);
-    col = mix(col, vec3(0.93), step(0.9975, sp) * u_dust * 0.55);
-    float line = step(0.9993, hash(vec2(floor(uv.x*420.0) + floor(u_dseed)*7.0, 3.0)));
-    col += vec3(0.5) * line * u_dust * 0.22;
-    float bl = step(0.996, hash(cell*1.7 + 4.0 + floor(u_dseed)));
-    col = mix(col, vec3(0.05), bl * u_dust * 0.35);
-  }
-
-  /* grain — scales with ISO, sits in the shadows */
-  float g = hash(uv * u_res * 0.55 + fract(u_seed)*371.0) - 0.5;
-  col += g * u_grain * (1.15 - luma*0.75);
-
-  /* fisheye corners fall off the film gate */
-  if(u_distort > 0.001) col *= inFrame;
-
-  gl_FragColor = vec4(col, 1.0);
-}`;
-
-function makePipeline(canvas){
-  const gl = canvas.getContext('webgl', { preserveDrawingBuffer:true, antialias:false });
-  if(!gl) return null;
-  function shader(type, src){
-    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
-    return sh;
-  }
-  const prog = gl.createProgram();
-  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
-  gl.linkProgram(prog); gl.useProgram(prog);
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  const U = {};
-  ['u_tex','u_res','u_vres','u_ev','u_temp','u_gamma','u_sat','u_vig','u_grain','u_seed','u_ab','u_soft','u_hal','u_flash','u_defocus','u_zoom','u_flip','u_leakAmt','u_lift','u_gain','u_leakPos','u_leakCol','u_distort','u_flare','u_dust','u_blur','u_dseed']
-    .forEach(n => U[n] = gl.getUniformLocation(prog, n));
-  gl.uniform1i(U.u_tex, 0);
-  return { gl, U,
-    render(params){
-      const { gl, U } = this;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); /* video frames are top-down, GL textures bottom-up */
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-      gl.uniform2f(U.u_res, canvas.width, canvas.height);
-      gl.uniform2f(U.u_vres, video.videoWidth||4, video.videoHeight||3);
-      gl.uniform1f(U.u_ev, params.ev);
-      gl.uniform1f(U.u_temp, params.temp);
-      gl.uniform1f(U.u_gamma, params.stock.gamma);
-      gl.uniform1f(U.u_sat, params.stock.sat);
-      gl.uniform1f(U.u_vig, params.stock.vig);
-      gl.uniform1f(U.u_grain, params.grain);
-      gl.uniform1f(U.u_seed, params.seed);
-      gl.uniform1f(U.u_ab, params.stock.ab);
-      gl.uniform1f(U.u_soft, params.stock.soft);
-      gl.uniform1f(U.u_hal, params.stock.hal);
-      gl.uniform1f(U.u_flash, params.flash);
-      gl.uniform1f(U.u_defocus, params.defocus);
-      gl.uniform1f(U.u_zoom, S.zoom);
-      gl.uniform1f(U.u_flip, S.facing==='user' ? 1 : 0);
-      gl.uniform1f(U.u_leakAmt, params.leakAmt);
-      gl.uniform3f(U.u_leakPos, params.leakPos[0], params.leakPos[1], params.leakPos[2]);
-      gl.uniform3f(U.u_leakCol, 1.0, 0.42, 0.12);
-      gl.uniform3f(U.u_lift, ...params.stock.lift);
-      gl.uniform3f(U.u_gain, ...params.stock.gain);
-      gl.uniform1f(U.u_distort, params.stock.distort || 0);
-      gl.uniform1f(U.u_flare, params.stock.flare || 0);
-      gl.uniform1f(U.u_dust, params.stock.dust || 0);
-      gl.uniform1f(U.u_blur, params.stock.blur || 0);
-      gl.uniform1f(U.u_dseed, params.dustSeed || 0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
-  };
-}
-
-/* exposure math shared by preview + capture */
-function currentParams(seed){
-  const stock = STOCKS[S.stock];
-  let ev = S.ev;
-  if(S.mode==='man') ev += Math.log2(S.iso/400) + Math.log2(S.ss/125);
-  const grain = stock.grain * (0.55 + S.iso/650);
-  const temp = stock.temp + (5600 - S.wb)/4200;
-  const defocus = (S.mode==='man') ? Math.abs(S.focus-50)/50 * 0.85 : 0;
-  return { stock, ev, grain, temp, defocus,
-           flash: stock.flash || 0, seed: seed!==undefined ? seed : Math.random(),
-           dustSeed: S.dustSeed,
-           leakAmt:0, leakPos:[0.85, 0.1, 0.4] };
-}
-
-/* ---------------- Preview loop ---------------- */
-const pipe = makePipeline(view);
-function fitCanvas(){
-  const dpr = Math.min(window.devicePixelRatio||1, 2);
-  view.width  = Math.round(window.innerWidth  * dpr * 0.9);
-  view.height = Math.round(window.innerHeight * dpr * 0.9);
-}
-window.addEventListener('resize', fitCanvas);
-function loop(){
-  requestAnimationFrame(loop);
-  if(pipe && video.readyState >= 2 && video.videoWidth) pipe.render(currentParams());
-}
-
-/* ---------------- Readout + dial ---------------- */
-const PARAMS = {
-  ev:   { min:-2, max:2, step:0.1, get:()=>S.ev, set:v=>{ S.ev=+v; }, fmt:()=> (S.ev>0?'+':'') + S.ev.toFixed(1) },
-  iso:  { min:0, max:ISO_STEPS.length-1, step:1, get:()=>ISO_STEPS.indexOf(S.iso), set:i=>{ S.iso=ISO_STEPS[+i]; }, fmt:()=> String(S.iso) },
-  ss:   { min:0, max:SS_STEPS.length-1, step:1, get:()=>SS_STEPS.indexOf(S.ss), set:i=>{ S.ss=SS_STEPS[+i]; }, fmt:()=> '1/'+S.ss },
-  wb:   { min:2800, max:7500, step:100, get:()=>S.wb, set:v=>{ S.wb=+v; }, fmt:()=> S.wb+'K' },
-  focus:{ min:0, max:100, step:1, get:()=>S.focus, set:v=>{ S.focus=+v; }, fmt:()=> S.mode==='man' ? Math.round(S.focus)+'%' : 'AF' },
-  zoom: { min:1, max:4, step:0.05, get:()=>S.zoom, set:v=>{ S.zoom=+v; }, fmt:()=> S.zoom.toFixed(1)+'×' }
-};
-const dial = $('dial');
-(function ticks(){ let h=''; for(let i=0;i<25;i++) h+='<i></i>'; $('dialTicks').innerHTML=h; })();
-
-function updateReadout(){
-  $('roISO').textContent = S.iso;
-  $('roSS').textContent = '1/'+S.ss;
-  $('roEV').textContent = (S.ev>0?'+':'') + S.ev.toFixed(1);
-  $('roWB').textContent = S.wb+'K';
-}
-function selectParam(p){
-  S.param = p;
-  document.querySelectorAll('.ptab').forEach(t=>t.classList.toggle('on', t.dataset.p===p));
-  const cfg = PARAMS[p];
-  dial.min=cfg.min; dial.max=cfg.max; dial.step=cfg.step; dial.value=cfg.get();
-  $('dialVal').textContent = cfg.fmt();
-  updateReadout();
-}
-dial.addEventListener('input', ()=>{
-  if((S.param==='iso'||S.param==='ss'||S.param==='focus') && S.mode==='auto'){
-    setMode('man'); toast('MANUAL MODE');
-  }
-  PARAMS[S.param].set(dial.value);
-  $('dialVal').textContent = PARAMS[S.param].fmt();
-  updateReadout(); applyHardware();
-});
-document.querySelectorAll('.ptab').forEach(t=> t.addEventListener('click', ()=> selectParam(t.dataset.p)));
-
-function setMode(m){
-  S.mode = m;
-  $('amAuto').classList.toggle('on', m==='auto');
-  $('amMan').classList.toggle('on', m==='man');
-  if(m==='auto'){ S.focus = 50; }
-  if(S.param==='focus') selectParam('focus');
-  applyHardware();
-}
-$('amAuto').addEventListener('click', ()=> setMode('auto'));
-$('amMan').addEventListener('click', ()=> setMode('man'));
-
-/* film stocks */
-document.querySelectorAll('.chip').forEach(c=> c.addEventListener('click', ()=>{
-  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
-  c.classList.add('on'); S.stock = c.dataset.stock;
-  toast('STOCK · ' + c.textContent.trim());
-}));
-
-/* ---------------- Top bar controls ---------------- */
-$('flashBtn').addEventListener('click', ()=>{
-  S.flash = !S.flash;
-  $('flashBtn').classList.toggle('on', S.flash);
-  toast(S.flash ? 'FLASH ON' : 'FLASH OFF');
-});
-const TIMERS = [0,3,10];
-$('timerBtn').addEventListener('click', ()=>{
-  const i = (TIMERS.indexOf(S.timer)+1) % TIMERS.length;
-  S.timer = TIMERS[i];
-  $('timerBtn').classList.toggle('on', S.timer>0);
-  $('timerMini').style.display = S.timer>0 ? 'block':'none';
-  $('timerMini').textContent = S.timer;
-  toast(S.timer ? 'TIMER '+S.timer+'S' : 'TIMER OFF');
-});
-$('gridBtn').addEventListener('click', ()=>{
-  $('grid').classList.toggle('on');
-  $('gridBtn').classList.toggle('on', $('grid').classList.contains('on'));
-});
-$('setBtn').addEventListener('click', ()=> $('setSheet').classList.add('open'));
-$('rollBtn').addEventListener('click', ()=> $('rollSheet').classList.add('open'));
-document.querySelectorAll('[data-close]').forEach(b=> b.addEventListener('click', ()=> $(b.dataset.close).classList.remove('open')));
-
-const TGL = { tglDate:'date', tglBorder:'border', tglLeak:'leak', tglLevel:'level', tglFull:'full' };
-Object.keys(TGL).forEach(id=>{
-  $(id).addEventListener('click', ()=>{
-    const el = $(id); el.classList.toggle('on');
-    S.settings[TGL[id]] = el.classList.contains('on');
-    if(id==='tglLevel') $('horizon').classList.toggle('on', S.settings.level);
-  });
-});
-
-/* ---------------- Tap focus + pinch zoom ---------------- */
-let pointers = new Map(), downAt = 0, downPos = null, pinchD0 = 0, zoom0 = 1, moved = false;
-view.addEventListener('pointerdown', e=>{
-  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
-  if(pointers.size===1){ downAt = performance.now(); downPos = {x:e.clientX, y:e.clientY}; moved = false; }
-  if(pointers.size===2){
-    const [a,b] = [...pointers.values()];
-    pinchD0 = Math.hypot(a.x-b.x, a.y-b.y); zoom0 = S.zoom;
-  }
-});
-view.addEventListener('pointermove', e=>{
-  if(!pointers.has(e.pointerId)) return;
-  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
-  if(downPos && Math.hypot(e.clientX-downPos.x, e.clientY-downPos.y) > 12) moved = true;
-  if(pointers.size===2 && pinchD0>0){
-    const [a,b] = [...pointers.values()];
-    const d = Math.hypot(a.x-b.x, a.y-b.y);
-    S.zoom = Math.min(4, Math.max(1, zoom0 * d / pinchD0));
-    if(S.param==='zoom') selectParam('zoom');
-    applyHardware();
-  }
-});
-view.addEventListener('pointerup', e=>{
-  const wasSingle = pointers.size===1;
-  pointers.delete(e.pointerId);
-  if(wasSingle && !moved && performance.now()-downAt < 300){
-    const r = $('reticle');
-    r.style.left = e.clientX+'px'; r.style.top = e.clientY+'px';
-    r.classList.remove('pop','fade'); void r.offsetWidth; r.classList.add('pop');
-    setTimeout(()=> r.classList.add('fade'), 1300);
-    applyTapFocus(e.clientX/window.innerWidth, e.clientY/window.innerHeight);
-    if(S.mode==='man'){ /* keep dial focus */ }
-  }
-});
-view.addEventListener('dblclick', ()=>{ S.zoom = 1; if(S.param==='zoom') selectParam('zoom'); toast('ZOOM 1.0×'); });
-
-/* ---------------- Capture ---------------- */
-const wait = ms => new Promise(r=>setTimeout(r, ms));
-function blink(op){
-  const b = $('blink');
-  b.style.transition='none'; b.style.opacity = op;
-  requestAnimationFrame(()=>{ b.style.transition='opacity .4s'; b.style.opacity = 0; });
-}
-let toastT = null;
-function toast(msg){
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(()=> t.classList.remove('show'), 1700);
-}
-
-async function capture(){
-  if(S.capMode === 'video'){ toggleRecord(); return; }
-  if(S.capturing || !video.videoWidth) return;
-  S.capturing = true;
-  if(S.timer>0){
-    for(let n=S.timer; n>0; n--){
-      $('count').textContent = n; $('count').style.opacity = 1;
-      if(n<=3) blink(0.12);
-      await wait(1000);
-    }
-    $('count').style.opacity = 0;
-  }
-  let torchOn = false;
-  if(S.flash){
-    blink(0.9);
-    if(S.track){ try{ await S.track.applyConstraints({ advanced:[{ torch:true }] }); torchOn = true; }catch(e){} }
-  } else blink(0.22);
-
-  const p = currentParams(Math.random()*97.3);
-  p.dustSeed = Math.random()*100;
-  if(S.flash) p.flash = 1;
-  const leakP = (STOCKS[S.stock].leakP !== undefined) ? STOCKS[S.stock].leakP : 0.42;
-  if(S.settings.leak && Math.random() < leakP){
-    p.leakAmt = 0.22 + Math.random()*0.5;
-    p.leakPos = [Math.random()<0.5 ? 0.04 : 0.96, Math.random()*0.45, 0.3 + Math.random()*0.5];
-  }
-
-  let vw = video.videoWidth, vh = video.videoHeight;
-  if(!S.settings.full){
-    const m = Math.max(vw, vh);
-    if(m > 1600){ const k = 1600/m; vw = Math.round(vw*k); vh = Math.round(vh*k); }
-  }
-  const cap = document.createElement('canvas');
-  cap.width = vw; cap.height = vh;
-  const cp = makePipeline(cap);
-  if(cp){ cp.render(p); }
-
-  const out = document.createElement('canvas');
-  const b = S.settings.border ? Math.round(vw*0.045) : 0;
-  out.width = vw + b*2; out.height = vh + b*2;
-  const ctx = out.getContext('2d');
-  if(b){ ctx.fillStyle = '#f7f4ee'; ctx.fillRect(0,0,out.width,out.height); }
-  ctx.drawImage(cap, b, b);
-  /* free the capture context only AFTER its pixels are copied out —
-     losing it earlier wipes the frame and saves a black image */
-  try{ const lc = cp && cp.gl.getExtension('WEBGL_lose_context'); if(lc) lc.loseContext(); }catch(e){}
-  if(S.settings.date){
-    const now = new Date();
-    const txt = (now.getMonth()+1) + ' ' + now.getDate() + " '" + String(now.getFullYear()).slice(2);
-    const fs = Math.round(vw*0.030);
-    ctx.font = '700 ' + fs + 'px "JetBrains Mono", monospace';
-    ctx.textAlign = 'right';
-    ctx.shadowColor = 'rgba(255,110,0,.95)'; ctx.shadowBlur = fs*0.4;
-    ctx.fillStyle = '#ff8c1a';
-    ctx.fillText(txt, b + vw - fs*0.7, b + vh - fs*0.7);
-  }
-  if(torchOn){ try{ await S.track.applyConstraints({ advanced:[{ torch:false }] }); }catch(e){} }
-
-  out.toBlob(async blob=>{
-    if(blob){ await rollAdd(blob, 'photo'); toast('SAVED TO ROLL'); }
-    if(navigator.vibrate) navigator.vibrate(12);
-    S.capturing = false;
-  }, 'image/jpeg', 0.92);
-}
-$('shutter').addEventListener('click', capture);
-$('flipBtn').addEventListener('click', async ()=>{
-  if(S.recording){ toast('STOP VIDEO FIRST'); return; }
-  S.facing = S.facing==='environment' ? 'user' : 'environment';
-  try{ await initCamera(); toast(S.facing==='user' ? 'FRONT CAMERA' : 'REAR CAMERA'); }
-  catch(e){ toast('CAMERA SWITCH FAILED'); }
-});
-
-/* ---------------- Video mode ----------------
-   Records the processed viewfinder stream itself, so the film
-   stock, dials, grain, leaks and distortion are baked into the
-   footage. Mic joins the recording; silent if it's declined.   */
-function setCapMode(m){
-  if(S.recording) return;
-  S.capMode = m;
-  $('cmPhoto').classList.toggle('on', m==='photo');
-  const v = $('cmVideo');
-  v.classList.toggle('on', m==='video');
-  v.classList.toggle('vid', m==='video');
-  toast(m==='video' ? 'VIDEO MODE · FILM LOOK BAKED IN' : 'PHOTO MODE');
-}
-$('cmPhoto').addEventListener('click', ()=> setCapMode('photo'));
-$('cmVideo').addEventListener('click', ()=> setCapMode('video'));
-
-function fmtRec(ms){
-  const s = Math.floor(ms/1000);
-  return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
-}
-async function toggleRecord(){
-  if(S.recording){
-    if(S.recorder && S.recorder.state !== 'inactive') S.recorder.stop();
+/* ============================= CAMERA ============================= */
+async function startCamera(){
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (S.source === 'live') fallback.classList.remove('hidden');
     return;
   }
-  if(!('MediaRecorder' in window) || typeof view.captureStream !== 'function'){
-    toast('VIDEO NEEDS A NEWER IOS / SAFARI'); return;
-  }
-  if(!S.audioStream){
-    try{ S.audioStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false } }); }
-    catch(e){ S.audioStream = null; }
-  }
-  try{
-    const vs = view.captureStream(30);
-    const tracks = [...vs.getVideoTracks()];
-    if(S.audioStream) tracks.push(...S.audioStream.getAudioTracks());
-    const ms = new MediaStream(tracks);
-    const mt = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm']
-      .find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(e){ return false; } });
-    try{ S.recorder = new MediaRecorder(ms, { mimeType: mt, videoBitsPerSecond: 10000000, audioBitsPerSecond: 128000 }); }
-    catch(e){ S.recorder = new MediaRecorder(ms); }
-    S.recChunks = [];
-    S.recorder.ondataavailable = e=>{ if(e.data && e.data.size) S.recChunks.push(e.data); };
-    S.recorder.onstop = finishRec;
-    S.recorder.start(250);
-    S.recording = true;
-    S.recT0 = Date.now();
-    $('shutter').classList.add('rec');
-    $('recBadge').classList.add('on');
-    $('recTime').textContent = '0:00';
-    S.recInt = setInterval(()=>{ $('recTime').textContent = fmtRec(Date.now() - S.recT0); }, 500);
-    if(navigator.vibrate) navigator.vibrate(8);
-    toast(S.audioStream ? 'REC · SOUND ON' : 'REC · NO MIC — SILENT FILM');
-  }catch(e){
-    toast('VIDEO COULD NOT START');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: S.facing, width: { ideal: 1920 }, height: { ideal: 1440 } },
+      audio: false
+    });
+    video.srcObject = stream;
+    await video.play();
+    fallback.classList.add('hidden');
+  } catch(e) {
+    if (S.source === 'live') fallback.classList.remove('hidden');
   }
 }
-async function finishRec(){
-  clearInterval(S.recInt);
-  S.recording = false;
-  $('shutter').classList.remove('rec');
-  $('recBadge').classList.remove('on');
-  const type = (S.recorder && S.recorder.mimeType) || 'video/mp4';
-  const blob = new Blob(S.recChunks, { type });
-  S.recChunks = [];
-  if(blob.size){ await rollAdd(blob, 'video'); toast('VIDEO SAVED TO ROLL'); }
-  if(navigator.vibrate) navigator.vibrate(12);
+$('retryBtn').addEventListener('click', startCamera);
+
+/* ============================= IMPORT ============================= */
+const fileInput = $('fileInput');
+function openImport(){ fileInput.value = ''; fileInput.click(); }
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files && fileInput.files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    importedImg = img;
+    S.source = 'import';
+    fallback.classList.add('hidden');
+    $('importChip').classList.remove('hidden');
+    $('importChip').classList.add('flex');
+    showToast('Photo imported — Leica engine live on it');
+  };
+  img.onerror = () => showToast('Could not read that photo');
+  img.src = url;
+});
+$('importBtnFb').addEventListener('click', openImport);
+$('importBtnPv').addEventListener('click', () => { closePreview(); openImport(); });
+$('backToLiveBtn').addEventListener('click', () => {
+  S.source = 'live'; importedImg = null;
+  $('importChip').classList.add('hidden');
+  $('importChip').classList.remove('flex');
+  if (!stream) startCamera();
+  showToast('Back to live camera');
+});
+
+/* ========================= ASPECT / RESIZE ========================= */
+function layout(){
+  const sw = stage.clientWidth, sh = stage.clientHeight;
+  let w, h;
+  if (S.aspect === 'full') { w = sw; h = sh; }
+  else {
+    const [aw, ah] = S.aspect.split(':').map(Number);
+    const r = aw / ah;
+    w = sw; h = w / r;
+    if (h > sh) { h = sh; w = h * r; }
+  }
+  arBox.style.width = w + 'px';
+  arBox.style.height = h + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+  if (cw > 1080) { const s = 1080 / cw; cw = 1080; ch = Math.round(ch * s); }
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+}
+window.addEventListener('resize', layout);
+</script>
+
+<script>
+"use strict";
+/* ====================== EFFECTIVE GRADE ====================== */
+function effectiveGrade(){
+  let base = PROFILES[S.profile];
+  if (S.mode === 'portrait' && S.portrait.lens === '35') base = PROFILES['bw-nat'];
+  const g = Object.assign({}, base);
+  if (S.mode === 'documents') {
+    return { contrast:1.32, saturation:0.06, brightness:1.13, redBoost:1.0, shadowClip:34, warmth:0, vignette:0, grain:0, hdrLift:0, sepia:false, blueShadow:false };
+  }
+  let bright = g.brightness, warm = g.warmth;
+  if (S.mode === 'night') { bright *= 1.22; g.contrast *= 1.02; g.shadowClip = 2; g.vignette *= 0.45; }
+  if (S.mode === 'pro') {
+    bright *= S.pro.sMult * S.pro.isoGain * Math.pow(2, S.pro.ev);
+    warm += S.pro.wb;
+  } else {
+    bright *= Math.pow(2, S.ev);
+  }
+  if (S.ai) { g.saturation *= 1.06; g.contrast *= 1.03; }
+  if (S.macro) { g.contrast *= 1.09; }
+  g.brightness = bright; g.warmth = warm;
+  g.hdrLift = S.hdr === 'on' ? 30 : (S.hdr === 'auto' ? 15 : 0);
+  g.grain = 6;
+  return g;
 }
 
-/* ---------------- Film roll (IndexedDB) ---------------- */
-let db = null, rollItems = [], viewing = null;
-function dbOpen(){
-  return new Promise((res, rej)=>{
-    const r = indexedDB.open('dispo', 1);
-    r.onupgradeneeded = ()=>{ r.result.createObjectStore('roll', { keyPath:'id', autoIncrement:true }); };
-    r.onsuccess = ()=> res(r.result);
-    r.onerror = ()=> rej(r.error);
-  });
+/* Draw the current source (live video or imported image) cover-cropped + zoomed */
+function drawSource(tctx, W, H){
+  const src = S.source === 'import' ? importedImg : video;
+  const sw = S.source === 'import' ? (src && src.naturalWidth) : video.videoWidth;
+  const sh = S.source === 'import' ? (src && src.naturalHeight) : video.videoHeight;
+  if (!src || !sw || !sh) return false;
+  if (S.source === 'live' && video.readyState < 2) return false;
+
+  let zoomEff = S.zoom;
+  if (S.mode === 'portrait') zoomEff = S.zoom * ({ '35':0.47, '50':0.69, '75':1.0, '90':1.22 })[S.portrait.lens];
+  if (S.mode === 'pro') zoomEff = ({ 14:0.6, 23:1, 75:3.2 })[S.pro.lens] || 1;
+
+  let cropH = sh / zoomEff, cropW = cropH * (W / H);
+  if (cropW > sw) { cropW = sw; cropH = cropW * (H / W); }
+  if (cropH > sh) { cropH = sh; cropW = cropH * (W / H); }
+  const cx = (sw - cropW) / 2, cy = (sh - cropH) / 2;
+
+  tctx.save();
+  if (S.source === 'live' && S.facing === 'user') { tctx.translate(W, 0); tctx.scale(-1, 1); }
+  tctx.drawImage(src, cx, cy, cropW, cropH, 0, 0, W, H);
+  tctx.restore();
+  return true;
 }
-async function rollAdd(blob, kind){
-  db = db || await dbOpen();
-  return new Promise(res=>{
-    const tx = db.transaction('roll','readwrite');
-    tx.objectStore('roll').add({ blob, ts: Date.now(), kind: kind || 'photo' });
-    tx.oncomplete = ()=>{ refreshRoll(); res(); };
-    tx.onerror = ()=> res();
-  });
-}
-async function rollAll(){
-  db = db || await dbOpen();
-  return new Promise(res=>{
-    const out = [];
-    const rq = db.transaction('roll').objectStore('roll').openCursor(null, 'prev');
-    rq.onsuccess = ()=>{ const c = rq.result; if(c){ out.push(c.value); c.continue(); } else res(out); };
-    rq.onerror = ()=> res(out);
-  });
-}
-async function rollDel(id){
-  db = db || await dbOpen();
-  return new Promise(res=>{
-    const tx = db.transaction('roll','readwrite');
-    tx.objectStore('roll').delete(id);
-    tx.oncomplete = ()=> res();
-    tx.onerror = ()=> res();
-  });
-}
-async function refreshRoll(){
-  rollItems = await rollAll().catch(()=>[]);
-  const grid = $('rollGrid'); grid.innerHTML = '';
-  rollItems.forEach(it=>{
-    if(it.kind === 'video'){
-      const wrap = document.createElement('div'); wrap.className = 'vwrap';
-      const vid = document.createElement('video');
-      vid.src = URL.createObjectURL(it.blob) + '#t=0.1';
-      vid.muted = true; vid.playsInline = true; vid.preload = 'metadata';
-      vid.addEventListener('click', ()=> openViewer(it));
-      const bd = document.createElement('span'); bd.className = 'vbadge'; bd.textContent = '▶ VIDEO';
-      wrap.appendChild(vid); wrap.appendChild(bd);
-      grid.appendChild(wrap);
-    } else {
-      const img = document.createElement('img');
-      img.src = URL.createObjectURL(it.blob);
-      img.addEventListener('click', ()=> openViewer(it));
-      grid.appendChild(img);
+
+/* Full Leica grade pass onto a 2d context at W×H. Returns false if no frame. */
+function renderOnce(tctx, W, H){
+  if (!drawSource(tctx, W, H)) return false;
+  const g = effectiveGrade();
+  const img = tctx.getImageData(0, 0, W, H), d = img.data;
+  const contrast = g.contrast, sat = g.saturation, bright = g.brightness;
+  const redF = g.redBoost, warm = g.warmth, shadowT = g.shadowClip;
+  const lift = g.hdrLift, grain = g.grain || 0;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i] * bright, gg = d[i+1] * bright, b = d[i+2] * bright;
+    if (lift) { const f = lift * 0.9; r += f * Math.max(0, 1 - r/170); gg += f * Math.max(0, 1 - gg/170); b += f * Math.max(0, 1 - b/170); }
+    r = ((r/255 - 0.5) * contrast + 0.5) * 255;
+    gg = ((gg/255 - 0.5) * contrast + 0.5) * 255;
+    b = ((b/255 - 0.5) * contrast + 0.5) * 255;
+    if (r < shadowT) r *= 0.74; if (gg < shadowT) gg *= 0.74; if (b < shadowT) b *= 0.74;
+    r = r * redF + warm * 0.7; b = b - warm * 0.5;
+    const luma = 0.299*r + 0.587*gg + 0.114*b;
+    r = luma + sat * (r - luma); gg = luma + sat * (gg - luma); b = luma + sat * (b - luma);
+    if (g.sepia) {
+      const sr = 0.393*r + 0.769*gg + 0.189*b, sg = 0.349*r + 0.686*gg + 0.168*b, sb = 0.272*r + 0.534*gg + 0.131*b;
+      r = r*0.35 + sr*0.65; gg = gg*0.35 + sg*0.65; b = b*0.35 + sb*0.65;
     }
-  });
-  $('rollEmpty').style.display = rollItems.length ? 'none' : 'flex';
-  grid.style.display = rollItems.length ? 'grid' : 'none';
-  $('rollCount').style.display = rollItems.length ? 'block' : 'none';
-  $('rollCount').textContent = rollItems.length;
-  const firstPhoto = rollItems.find(x=>x.kind !== 'video');
-  if(firstPhoto) $('rollBtn').style.backgroundImage = 'url(' + URL.createObjectURL(firstPhoto.blob) + ')';
-}
-function openViewer(it){
-  viewing = it;
-  const url = URL.createObjectURL(it.blob);
-  if(it.kind === 'video'){
-    $('viewerImg').style.display = 'none';
-    const v = $('viewerVid');
-    v.style.display = 'block'; v.src = url;
-    v.play().catch(()=>{});
-  } else {
-    const v = $('viewerVid');
-    v.pause(); v.style.display = 'none'; v.removeAttribute('src');
-    $('viewerImg').style.display = 'block';
-    $('viewerImg').src = url;
+    if (g.blueShadow) { const sh = Math.max(0, 1 - luma/255); b += sh * 20; r -= sh * 7; }
+    if (grain) { const n = (Math.random() - 0.5) * grain; r += n; gg += n; b += n; }
+    d[i]   = r  < 0 ? 0 : r  > 255 ? 255 : r;
+    d[i+1] = gg < 0 ? 0 : gg > 255 ? 255 : gg;
+    d[i+2] = b  < 0 ? 0 : b  > 255 ? 255 : b;
   }
-  $('viewer').classList.add('open');
+  tctx.putImageData(img, 0, 0);
+  if (g.vignette > 0.03) {
+    const rad = Math.max(W, H) * 0.78;
+    const grad = tctx.createRadialGradient(W/2, H/2, rad*0.42, W/2, H/2, rad);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,' + Math.min(0.85, g.vignette) + ')');
+    tctx.fillStyle = grad; tctx.fillRect(0, 0, W, H);
+  }
+  return true;
 }
-$('closeViewer').addEventListener('click', ()=>{ $('viewerVid').pause(); $('viewer').classList.remove('open'); });
-$('delBtn').addEventListener('click', async ()=>{
-  if(!viewing) return;
-  $('viewerVid').pause();
-  await rollDel(viewing.id);
-  $('viewer').classList.remove('open');
-  refreshRoll(); toast('FRAME DELETED');
+
+/* Portrait bokeh / tilt-shift composite from the sharp graded frame in `work` */
+function compositeFX(W, H){
+  const bw = Math.max(2, Math.round(W * 0.16)), bh = Math.max(2, Math.round(H * 0.16));
+  if (blurC.width !== bw || blurC.height !== bh) { blurC.width = bw; blurC.height = bh; }
+  bctx.save();
+  try { bctx.filter = 'blur(3px)'; } catch(e){}
+  bctx.clearRect(0, 0, bw, bh);
+  bctx.drawImage(work, 0, 0, bw, bh);
+  bctx.restore();
+
+  const swirl = S.mode === 'portrait' && S.portrait.lens === '50';
+  ctx.save();
+  if (swirl) { ctx.translate(W/2, H/2); ctx.rotate(0.035); ctx.scale(1.07, 1.07); ctx.translate(-W/2, -H/2); }
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(blurC, 0, 0, W, H);
+  ctx.restore();
+
+  if (maskC.width !== W || maskC.height !== H) { maskC.width = W; maskC.height = H; }
+  mctx.clearRect(0, 0, W, H);
+  mctx.globalCompositeOperation = 'source-over';
+  mctx.drawImage(work, 0, 0);
+  mctx.globalCompositeOperation = 'destination-in';
+  let grad;
+  if (S.tilt && S.mode !== 'portrait') {
+    grad = mctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0.00, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.30, 'rgba(0,0,0,1)');
+    grad.addColorStop(0.70, 'rgba(0,0,0,1)');
+    grad.addColorStop(1.00, 'rgba(0,0,0,0)');
+  } else {
+    const bk = S.portrait.bokeh;
+    const inner = Math.min(W, H) * (0.55 - bk * 0.28), outer = Math.min(W, H) * 1.02;
+    grad = mctx.createRadialGradient(W/2, H*0.42, inner, W/2, H*0.42, outer);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+  }
+  mctx.fillStyle = grad; mctx.fillRect(0, 0, W, H);
+  ctx.drawImage(maskC, 0, 0);
+  if (S.mode === 'portrait' && S.portrait.lens === '90') {
+    ctx.globalAlpha = 0.20; ctx.drawImage(blurC, 0, 0, W, H); ctx.globalAlpha = 1;
+  }
+}
+
+function renderLoop(){
+  rafId = requestAnimationFrame(renderLoop);
+  const W = canvas.width, H = canvas.height;
+  if (!W || !H) return;
+
+  if (S.le.active) {
+    // Long exposure: blend each graded frame into the accumulation buffer
+    if (work.width !== W || work.height !== H) { work.width = W; work.height = H; }
+    const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
+    if (renderOnce(tmp.getContext('2d'), W, H)) {
+      wctx.globalCompositeOperation = S.le.style === 'crowd' ? 'source-over' : 'lighter';
+      wctx.globalAlpha = S.le.style === 'crowd' ? 0.10 : 0.16;
+      wctx.drawImage(tmp, 0, 0);
+      wctx.globalAlpha = 1; wctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(work, 0, 0);
+    }
+    return;
+  }
+
+  const needFX = S.mode === 'portrait' || S.tilt;
+  if (!needFX) { renderOnce(ctx, W, H); return; }
+  if (work.width !== W || work.height !== H) { work.width = W; work.height = H; }
+  if (renderOnce(wctx, W, H)) compositeFX(W, H);
+}
+
+/* ===================== TAP TO FOCUS + EV RAIL ===================== */
+const focusBox = $('focusBox'), evRail = $('evRail'), evRange = $('evRange');
+let evHideTimer = null;
+arBox.addEventListener('click', (e) => {
+  if (S.source === 'live' && !stream) return;
+  const rect = arBox.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  focusBox.style.left = Math.max(0, Math.min(rect.width - 64, x - 32)) + 'px';
+  focusBox.style.top = Math.max(0, Math.min(rect.height - 64, y - 32)) + 'px';
+  focusBox.classList.remove('hidden', 'focus-anim'); void focusBox.offsetWidth;
+  focusBox.classList.add('focus-anim');
+  evRail.style.left = Math.max(4, Math.min(rect.width - 44, x + 42)) + 'px';
+  evRail.style.top = Math.max(4, Math.min(rect.height - 130, y - 55)) + 'px';
+  evRail.classList.remove('hidden'); evRail.classList.add('flex');
+  clearTimeout(evHideTimer);
+  evHideTimer = setTimeout(() => {
+    focusBox.classList.add('hidden');
+    evRail.classList.add('hidden'); evRail.classList.remove('flex');
+  }, 2600);
 });
-$('shareBtn').addEventListener('click', async ()=>{
-  if(!viewing) return;
-  const isVid = viewing.kind === 'video';
-  const file = new File([viewing.blob], 'dispo-' + viewing.id + (isVid ? '.mp4' : '.jpg'), { type: viewing.blob.type || (isVid ? 'video/mp4' : 'image/jpeg') });
-  if(navigator.canShare && navigator.canShare({ files:[file] })){
-    try{ await navigator.share({ files:[file] }); }catch(e){}
+evRange.addEventListener('input', () => {
+  S.ev = parseFloat(evRange.value);
+  clearTimeout(evHideTimer);
+  evHideTimer = setTimeout(() => { evRail.classList.add('hidden'); evRail.classList.remove('flex'); focusBox.classList.add('hidden'); }, 2600);
+});
+</script>
+
+<script>
+"use strict";
+/* ===================== WATERMARK (Xiaomi Leica frame) ===================== */
+function drawWatermark(c, W, photoH, barH){
+  const y0 = photoH, midY = y0 + barH/2, pad = Math.round(W * 0.045);
+  c.fillStyle = '#ffffff'; c.fillRect(0, y0, W, barH);
+  c.strokeStyle = '#e5e7eb'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, y0); c.lineTo(W, y0); c.stroke();
+
+  // Left: device name + date/time
+  c.textBaseline = 'middle'; c.textAlign = 'left';
+  c.fillStyle = '#111827';
+  c.font = '700 ' + Math.round(barH*0.21) + 'px "Space Grotesk", sans-serif';
+  c.fillText(S.device || 'Xiaomi 14', pad, midY - barH*0.16);
+  const now = new Date();
+  const p2 = n => String(n).padStart(2,'0');
+  const dateStr = now.getFullYear() + '.' + p2(now.getMonth()+1) + '.' + p2(now.getDate()) + '  ' + p2(now.getHours()) + ':' + p2(now.getMinutes());
+  c.fillStyle = '#6b7280';
+  c.font = Math.round(barH*0.125) + 'px "Space Grotesk", sans-serif';
+  c.fillText(dateStr, pad, midY + barH*0.20);
+
+  // Right: Leica red dot
+  const dotR = barH * 0.21, dotX = W - pad - dotR, dotY = midY;
+  c.save();
+  c.beginPath(); c.arc(dotX, dotY, dotR, 0, Math.PI*2);
+  c.fillStyle = '#e2001a'; c.fill();
+  c.fillStyle = '#fff'; c.textAlign = 'center';
+  c.font = 'italic 700 ' + Math.round(dotR*0.82) + 'px "Playfair Display", Georgia, serif';
+  c.fillText('Leica', dotX, dotY + 1);
+  c.restore();
+
+  // Right-center: exposure metadata + look
+  let sDisp, isoDisp;
+  if (S.mode === 'pro') { sDisp = S.proDisp.s; isoDisp = S.proDisp.iso; }
+  else if (S.mode === 'night') { sDisp = '1/30s'; isoDisp = 'ISO 800'; }
+  else { sDisp = '1/250s'; isoDisp = 'ISO 100'; }
+  const meta = S.mm + 'mm  f/' + S.ap + '  ' + sDisp + '  ' + isoDisp;
+  c.fillStyle = '#111827'; c.textAlign = 'right';
+  c.font = '600 ' + Math.round(barH*0.145) + 'px "Space Grotesk", sans-serif';
+  c.fillText(meta, dotX - dotR - pad*0.7, midY - barH*0.15);
+  c.fillStyle = '#9ca3af';
+  c.font = Math.round(barH*0.115) + 'px "Space Grotesk", sans-serif';
+  c.fillText(PROFILES[S.profile].name.toUpperCase(), dotX - dotR - pad*0.7, midY + barH*0.20);
+}
+
+/* ===================== CAPTURE ===================== */
+function finishPhoto(expCanvas){
+  capturedUrl = expCanvas.toDataURL('image/jpeg', 0.95);
+  lastShotUrl = capturedUrl; lastShotKind = 'photo';
+  $('thumbImg').src = capturedUrl;
+  $('thumbImg').classList.remove('hidden');
+  $('thumbIcon').classList.add('hidden');
+  openPreview('photo');
+}
+
+function buildExport(fromCanvas){
+  const expW = S.hiRes ? 2048 : 1600;
+  S.hiRes = false;
+  let photoH = Math.round(expW * canvas.height / canvas.width);
+  if (S.mode === 'panorama') photoH = Math.round(expW * 9 / 21);
+  const barH = S.watermark ? Math.round(expW * 0.155) : 0;
+  const exp = document.createElement('canvas');
+  exp.width = expW; exp.height = photoH + barH;
+  const ec = exp.getContext('2d');
+  ec.fillStyle = S.watermark ? '#ffffff' : '#000000';
+  ec.fillRect(0, 0, exp.width, exp.height);
+  if (fromCanvas) {
+    if (S.mode === 'panorama') {
+      const bandH = Math.round(fromCanvas.height * 9 / 21 * canvas.width / canvas.width);
+      const srcH = Math.round(fromCanvas.width * 9 / 21);
+      const srcY = Math.max(0, Math.round((fromCanvas.height - srcH) / 2));
+      ec.drawImage(fromCanvas, 0, srcY, fromCanvas.width, Math.min(srcH, fromCanvas.height), 0, 0, expW, photoH);
+    } else {
+      ec.drawImage(fromCanvas, 0, 0, expW, photoH);
+    }
   } else {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(viewing.blob);
-    a.download = file.name; a.click();
+    // Crisp path: re-render the grade at export resolution
+    const tmp = document.createElement('canvas');
+    tmp.width = expW; tmp.height = photoH;
+    const tc = tmp.getContext('2d');
+    if (S.mode === 'panorama') {
+      // render full frame then crop the 21:9 band
+      const full = document.createElement('canvas');
+      full.width = expW; full.height = Math.round(expW * canvas.height / canvas.width);
+      if (renderOnce(full.getContext('2d'), full.width, full.height)) {
+        const srcH = Math.round(expW * 9 / 21);
+        tc.drawImage(full, 0, Math.round((full.height - srcH)/2), expW, srcH, 0, 0, expW, photoH);
+        ec.drawImage(tmp, 0, 0);
+      }
+    } else if (renderOnce(tc, expW, photoH)) {
+      ec.drawImage(tmp, 0, 0);
+    }
   }
+  if (S.watermark) drawWatermark(ec, expW, photoH, barH);
+  return exp;
+}
+
+function snapshotDisplay(){
+  const s = document.createElement('canvas');
+  s.width = canvas.width; s.height = canvas.height;
+  s.getContext('2d').drawImage(canvas, 0, 0);
+  return s;
+}
+
+function doCapture(){
+  const fxActive = S.mode === 'portrait' || S.tilt;
+  finishPhoto(buildExport(fxActive ? snapshotDisplay() : null));
+}
+
+function runCapture(){
+  if (S.source === 'live' && !stream) { showToast('Live camera is not running'); return; }
+  if (S.source === 'import' && !importedImg) { showToast('Import a photo first'); return; }
+
+  const begin = () => {
+    shutterSound();
+    const fx = $('flashFx');
+    fx.classList.remove('flash-active'); void fx.offsetWidth; fx.classList.add('flash-active');
+    if (S.mode === 'longexp') { startLongExposure(); return; }
+    if (S.mode === 'night') {
+      $('leBadge').classList.remove('hidden');
+      $('leTime').textContent = 'Hold still…';
+      setTimeout(() => { $('leBadge').classList.add('hidden'); doCapture(); }, 900);
+      return;
+    }
+    doCapture();
+  };
+
+  if (S.timer > 0) {
+    let n = S.timer;
+    const cn = $('countNum');
+    cn.classList.remove('hidden');
+    const tick = () => {
+      cn.textContent = n;
+      cn.classList.remove('count-anim'); void cn.offsetWidth; cn.classList.add('count-anim');
+      if (n-- <= 1) { setTimeout(() => { cn.classList.add('hidden'); begin(); }, 700); }
+      else setTimeout(tick, 800);
+    };
+    tick();
+  } else begin();
+}
+
+/* Long exposure: accumulate graded frames for 3s */
+function startLongExposure(){
+  const W = canvas.width, H = canvas.height;
+  work.width = W; work.height = H;
+  wctx.clearRect(0, 0, W, H);
+  S.le.active = true;
+  $('leBadge').classList.remove('hidden');
+  const t0 = performance.now();
+  const iv = setInterval(() => { $('leTime').textContent = ((performance.now() - t0)/1000).toFixed(1) + 's'; }, 100);
+  setTimeout(() => {
+    clearInterval(iv);
+    const snap = snapshotDisplay();
+    S.le.active = false;
+    $('leBadge').classList.add('hidden');
+    finishPhoto(buildExport(snap));
+    showToast('Long exposure — ' + ({neon:'Neon trails', crowd:'Moving crowd', paint:'Light painting'})[S.le.style]);
+  }, 3000);
+}
+
+/* ===================== VIDEO RECORDING ===================== */
+let recorder = null, recChunks = [], recTimerIv = null;
+function toggleRecord(){
+  if (S.recording) { recorder && recorder.stop(); return; }
+  if (S.source !== 'live' || !stream) { showToast('Video needs the live camera'); return; }
+  let mime = '';
+  if (window.MediaRecorder) {
+    for (const m of ['video/mp4', 'video/webm;codecs=vp9', 'video/webm']) {
+      if (MediaRecorder.isTypeSupported(m)) { mime = m; break; }
+    }
+  }
+  if (!mime) { showToast('Recording is not supported in this browser'); return; }
+  recChunks = [];
+  try {
+    recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: mime });
+  } catch(e) { showToast('Recording failed to start'); return; }
+  recorder.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+  recorder.onstop = () => {
+    S.recording = false;
+    clearInterval(recTimerIv);
+    $('recBadge').classList.add('hidden'); $('recBadge').classList.remove('flex');
+    styleShutter();
+    const blob = new Blob(recChunks, { type: mime });
+    capturedUrl = URL.createObjectURL(blob);
+    lastShotUrl = capturedUrl; lastShotKind = 'video';
+    const snap = snapshotDisplay();
+    $('thumbImg').src = snap.toDataURL('image/jpeg', 0.7);
+    $('thumbImg').classList.remove('hidden'); $('thumbIcon').classList.add('hidden');
+    openPreview('video');
+  };
+  recorder.start(250);
+  S.recording = true;
+  shutterSound();
+  styleShutter();
+  $('recBadge').classList.remove('hidden'); $('recBadge').classList.add('flex');
+  const t0 = Date.now();
+  recTimerIv = setInterval(() => {
+    const s = Math.floor((Date.now() - t0)/1000);
+    $('recTime').textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+  }, 500);
+}
+function styleShutter(){
+  const inner = $('shutterInner');
+  if (S.mode === 'video') {
+    inner.className = S.recording
+      ? 'w-[26px] h-[26px] rounded-md bg-red-600 block transition-all'
+      : 'w-[54px] h-[54px] rounded-full bg-red-600 block transition-all';
+  } else {
+    inner.className = 'w-[54px] h-[54px] rounded-full bg-white block transition-all';
+  }
+}
+
+/* ===================== PREVIEW ===================== */
+function openPreview(kind){
+  $('previewModal').classList.remove('hidden');
+  if (kind === 'video') {
+    $('previewImg').classList.add('hidden');
+    const pv = $('previewVideo');
+    pv.classList.remove('hidden'); pv.src = capturedUrl;
+    $('previewTitle').textContent = 'Video · Xiaomi 14 Leica';
+  } else {
+    $('previewVideo').classList.add('hidden');
+    const pi = $('previewImg');
+    pi.classList.remove('hidden'); pi.src = capturedUrl;
+    $('previewTitle').textContent = 'Shot on ' + (S.device || 'Xiaomi 14') + ' · Leica';
+  }
+}
+function closePreview(){
+  $('previewModal').classList.add('hidden');
+  const pv = $('previewVideo'); pv.pause(); pv.removeAttribute('src'); pv.load();
+}
+$('closePreview').addEventListener('click', closePreview);
+$('dlBtn').addEventListener('click', () => {
+  if (!capturedUrl) return;
+  const a = document.createElement('a');
+  const isVideo = lastShotKind === 'video' && capturedUrl === lastShotUrl;
+  a.download = (isVideo ? 'VID_' : 'IMG_') + Date.now() + (isVideo ? '.mp4' : '.jpg');
+  a.href = capturedUrl; a.click();
+  showToast('Saved');
+});
+$('shareBtn').addEventListener('click', async () => {
+  if (!capturedUrl) return;
+  try {
+    const blob = await (await fetch(capturedUrl)).blob();
+    const file = new File([blob], 'xiaomi14-leica.jpg', { type: blob.type || 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Shot on Xiaomi 14 · Leica' });
+    } else showToast('Sharing is not available here — use Save');
+  } catch(e){}
+});
+$('thumbBtn').addEventListener('click', () => {
+  if (lastShotUrl) { capturedUrl = lastShotUrl; openPreview(lastShotKind); }
+  else openImport();
+});
+</script>
+
+<script>
+"use strict";
+S.proDisp = { s: 'Auto', iso: 'Auto' };
+Object.assign(S.pro, { sIdx: -1, isoIdx: -1 });
+
+/* ===================== SHEETS ===================== */
+const SHEETS = ['lookSheet','filterSheet','moreSheet','settingsSheet'];
+function openSheet(id){ SHEETS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+function closeSheets(){ SHEETS.forEach(s => $(s).classList.add('hidden')); }
+document.querySelectorAll('.closeSheet').forEach(b => b.addEventListener('click', closeSheets));
+
+/* ===================== PROFILES / LOOKS ===================== */
+function setProfile(key){
+  S.profile = key;
+  $('lookPillText').textContent = PROFILES[key].name;
+  document.querySelectorAll('.filter-chip').forEach(ch => {
+    const on = ch.dataset.filter === key;
+    ch.classList.toggle('bg-white', on); ch.classList.toggle('text-black', on);
+    ch.classList.toggle('bg-neutral-800', !on); ch.classList.toggle('text-neutral-300', !on);
+  });
+  document.querySelectorAll('.look-opt').forEach(o => {
+    const on = o.dataset.look === key;
+    o.classList.toggle('border-red-600', on); o.classList.toggle('border-neutral-800', !on);
+  });
+}
+$('lookPill').addEventListener('click', () => openSheet('lookSheet'));
+document.querySelectorAll('.look-opt').forEach(o => o.addEventListener('click', () => { setProfile(o.dataset.look); closeSheets(); }));
+$('filterBtn').addEventListener('click', () => openSheet('filterSheet'));
+document.querySelectorAll('.filter-chip').forEach(ch => ch.addEventListener('click', () => { setProfile(ch.dataset.filter); closeSheets(); showToast(PROFILES[S.profile].name); }));
+
+/* ===================== MODES ===================== */
+function setMode(m){
+  S.mode = m;
+  document.querySelectorAll('.mode-item').forEach(b => {
+    const on = b.dataset.mode === m || (['documents','longexp','panorama'].includes(m) && b.dataset.mode === 'more');
+    b.classList.toggle('text-white', on); b.classList.toggle('font-semibold', on);
+    b.classList.toggle('text-neutral-500', !on);
+  });
+  $('portraitBar').classList.toggle('hidden', m !== 'portrait');
+  $('proBar').classList.toggle('hidden', m !== 'pro');
+  $('zoomRow').classList.toggle('hidden', m === 'pro');
+  if (m !== 'pro') $('proSliderWrap').classList.add('hidden'), $('proSliderWrap').classList.remove('flex');
+  styleShutter();
+}
+document.querySelectorAll('.mode-item').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.mode === 'more') { openSheet('moreSheet'); return; }
+  closeSheets();
+  setMode(b.dataset.mode);
+}));
+document.querySelectorAll('.more-tile').forEach(t => t.addEventListener('click', () => {
+  const k = t.dataset.more;
+  if (k === 'import') { closeSheets(); openImport(); return; }
+  if (k === 'longexp') { setMode('longexp'); $('leOptions').classList.remove('hidden'); showToast('Pick a style, close this, then tap the shutter'); return; }
+  closeSheets();
+  if (k === '50mp') { S.hiRes = true; setMode('photo'); showToast('50MP — next shot at full resolution'); }
+  else if (k === 'supermoon') { setMode('photo'); setZoomByValue(10); showToast('Supermoon — 10× zoom'); }
+  else if (k === 'panorama') { setMode('panorama'); showToast('Panorama — captures a 21:9 frame'); }
+  else setMode(k);
+}));
+document.querySelectorAll('.le-chip').forEach(ch => ch.addEventListener('click', () => {
+  S.le.style = ch.dataset.le;
+  document.querySelectorAll('.le-chip').forEach(c => {
+    const on = c === ch;
+    c.classList.toggle('bg-yellow-400', on); c.classList.toggle('text-black', on);
+    c.classList.toggle('bg-neutral-800', !on); c.classList.toggle('text-neutral-300', !on);
+  });
+}));
+
+/* ===================== ZOOM ===================== */
+function applyZoomDot(btn){
+  document.querySelectorAll('.zoom-dot').forEach(d => d.classList.remove('text-white','font-bold','text-sm'));
+  btn.classList.add('text-white','font-bold','text-sm');
+  S.zoom = parseFloat(btn.dataset.zoom);
+  S.mm = parseInt(btn.dataset.mm, 10);
+  S.ap = btn.dataset.ap;
+}
+document.querySelectorAll('.zoom-dot').forEach(d => d.addEventListener('click', () => applyZoomDot(d)));
+function setZoomByValue(z){
+  const dot = document.querySelector('.zoom-dot[data-zoom="' + z + '"]');
+  if (dot) applyZoomDot(dot);
+}
+
+/* ===================== PORTRAIT MASTER LENSES ===================== */
+document.querySelectorAll('.ml-chip').forEach(ch => ch.addEventListener('click', () => {
+  S.portrait.lens = ch.dataset.ml;
+  document.querySelectorAll('.ml-chip').forEach(c => {
+    const on = c === ch;
+    c.classList.toggle('bg-white', on); c.classList.toggle('text-black', on); c.classList.toggle('border-white', on);
+    c.classList.toggle('bg-neutral-900', !on); c.classList.toggle('text-neutral-300', !on); c.classList.toggle('border-neutral-700', !on);
+  });
+  if (S.portrait.lens === '35') showToast('35mm Documentary — black & white lens');
+  if (S.portrait.lens === '50') showToast('50mm — swirly bokeh lens');
+  if (S.portrait.lens === '90') showToast('90mm — soft focus lens');
+}));
+$('bokehRange').addEventListener('input', e => {
+  const v = parseInt(e.target.value, 10);
+  S.portrait.bokeh = v / 100;
+  $('bokehVal').textContent = (6 - (v/100) * 4.4).toFixed(1);
 });
 
-/* ---------------- Gate ---------------- */
-$('startBtn').addEventListener('click', async ()=>{
-  const err = $('gateErr');
-  try{
-    await initCamera();
-    $('gate').style.display = 'none';
-    fitCanvas(); loop(); refreshRoll(); selectParam('ev');
-    toast('STOCK · KODAK');
-  }catch(e){
-    err.style.display = 'block';
-    err.textContent = 'Camera could not start. DISPO needs camera permission and a secure (HTTPS) page — open it from its published link, allow the camera, and try again.';
+/* ===================== PRO MODE ===================== */
+const S_STEPS = [ {d:'1/1000',m:0.45},{d:'1/500',m:0.55},{d:'1/250',m:0.68},{d:'1/125',m:0.80},{d:'1/60',m:0.92},{d:'1/30',m:1.00},{d:'1/15',m:1.12},{d:'1/8',m:1.25},{d:'1/4',m:1.40},{d:'1/2',m:1.55},{d:'1s',m:1.70},{d:'2s',m:1.90} ];
+const ISO_STEPS = [ {d:'50',g:0.72},{d:'100',g:0.85},{d:'200',g:1.00},{d:'400',g:1.14},{d:'800',g:1.30},{d:'1600',g:1.50},{d:'3200',g:1.75} ];
+const proRange = $('proRange');
+function proLabel(p){
+  if (p === 'wb') return S.pro.wb === 0 ? 'Auto' : (5500 + S.pro.wb * 90) + 'K';
+  if (p === 's') return S.pro.sIdx < 0 ? 'Auto' : S_STEPS[S.pro.sIdx].d;
+  if (p === 'iso') return S.pro.isoIdx < 0 ? 'Auto' : ISO_STEPS[S.pro.isoIdx].d;
+  if (p === 'ev') return (S.pro.ev > 0 ? '+' : '') + S.pro.ev.toFixed(1);
+  if (p === 'lens') return S.pro.lens + 'mm';
+  return '';
+}
+function refreshProLabels(){
+  document.querySelectorAll('.pro-val').forEach(v => { v.textContent = proLabel(v.dataset.v); });
+  S.proDisp.s = proLabel('s');
+  S.proDisp.iso = S.pro.isoIdx < 0 ? 'Auto' : 'ISO ' + ISO_STEPS[S.pro.isoIdx].d;
+  if (S.pro.active) $('proSliderVal').textContent = proLabel(S.pro.active);
+}
+document.querySelectorAll('.pro-param').forEach(b => b.addEventListener('click', () => {
+  const p = b.dataset.p;
+  document.querySelectorAll('.pro-param').forEach(x => x.classList.toggle('text-yellow-400', x === b));
+  if (p === 'lens') {
+    const order = [23, 75, 14];
+    S.pro.lens = order[(order.indexOf(S.pro.lens) + 1) % order.length];
+    S.mm = S.pro.lens; S.ap = S.pro.lens === 14 ? '2.2' : (S.pro.lens === 75 ? '2.0' : '1.6');
+    S.pro.active = null;
+    $('proSliderWrap').classList.add('hidden'); $('proSliderWrap').classList.remove('flex');
+    refreshProLabels();
+    return;
   }
+  if (S.pro.active === p) {
+    S.pro.active = null;
+    $('proSliderWrap').classList.add('hidden'); $('proSliderWrap').classList.remove('flex');
+    document.querySelectorAll('.pro-param').forEach(x => x.classList.remove('text-yellow-400'));
+    return;
+  }
+  S.pro.active = p;
+  $('proSliderLabel').textContent = p.toUpperCase();
+  if (p === 'wb') { proRange.min = -30; proRange.max = 30; proRange.step = 1; proRange.value = S.pro.wb; }
+  if (p === 's') { proRange.min = -1; proRange.max = S_STEPS.length - 1; proRange.step = 1; proRange.value = S.pro.sIdx; }
+  if (p === 'iso') { proRange.min = -1; proRange.max = ISO_STEPS.length - 1; proRange.step = 1; proRange.value = S.pro.isoIdx; }
+  if (p === 'ev') { proRange.min = -4; proRange.max = 4; proRange.step = 0.5; proRange.value = S.pro.ev; }
+  $('proSliderWrap').classList.remove('hidden'); $('proSliderWrap').classList.add('flex');
+  refreshProLabels();
+}));
+proRange.addEventListener('input', () => {
+  const v = parseFloat(proRange.value), p = S.pro.active;
+  if (!p) return;
+  if (p === 'wb') S.pro.wb = v;
+  if (p === 's') { S.pro.sIdx = Math.round(v); S.pro.sMult = S.pro.sIdx < 0 ? 1 : S_STEPS[S.pro.sIdx].m; }
+  if (p === 'iso') { S.pro.isoIdx = Math.round(v); S.pro.isoGain = S.pro.isoIdx < 0 ? 1 : ISO_STEPS[S.pro.isoIdx].g; }
+  if (p === 'ev') S.pro.ev = v;
+  refreshProLabels();
 });
-selectParam('ev');
-updateReadout();
+
+/* ===================== TOP BAR ===================== */
+$('expandBtn').addEventListener('click', () => {
+  const p = $('expandPanel'), open = p.classList.toggle('hidden');
+  $('expandIcon').className = 'ph ' + (open ? 'ph-caret-down' : 'ph-caret-up') + ' text-[22px]';
+});
+$('flashBtn').addEventListener('click', () => {
+  const order = ['off','auto','on'];
+  S.flash = order[(order.indexOf(S.flash) + 1) % 3];
+  $('flashLabel').textContent = S.flash === 'off' ? 'Off' : (S.flash === 'auto' ? 'Auto' : 'On');
+  $('flashBtn').classList.toggle('text-yellow-400', S.flash !== 'off');
+  $('flashBtn').classList.toggle('text-neutral-200', S.flash === 'off');
+  showToast('Flash ' + S.flash + ' — on phones this lights the preview flash');
+});
+$('hdrBtn').addEventListener('click', () => {
+  const order = ['auto','on','off'];
+  S.hdr = order[(order.indexOf(S.hdr) + 1) % 3];
+  $('hdrLabel').textContent = S.hdr === 'auto' ? 'Auto' : (S.hdr === 'on' ? 'On' : 'Off');
+});
+$('aiBtn').addEventListener('click', () => {
+  S.ai = !S.ai;
+  $('aiBtn').classList.toggle('text-yellow-400', S.ai);
+  $('aiBtn').classList.toggle('text-neutral-400', !S.ai);
+  $('aiBtn').querySelector('span:last-child').textContent = S.ai ? 'On' : 'Off';
+});
+function setTimer(v){
+  S.timer = v;
+  $('timerLabel').textContent = v === 0 ? 'Off' : v + 's';
+  document.querySelectorAll('.timer-chip').forEach(c => {
+    const on = parseInt(c.dataset.timer, 10) === v;
+    c.classList.toggle('bg-yellow-400', on); c.classList.toggle('text-black', on);
+    c.classList.toggle('bg-neutral-800', !on); c.classList.toggle('text-neutral-300', !on);
+  });
+}
+$('timerBtn').addEventListener('click', () => {
+  const order = [0, 3, 5, 10];
+  setTimer(order[(order.indexOf(S.timer) + 1) % 4]);
+});
+document.querySelectorAll('.timer-chip').forEach(c => c.addEventListener('click', () => setTimer(parseInt(c.dataset.timer, 10))));
+document.querySelectorAll('.ar-chip').forEach(c => c.addEventListener('click', () => {
+  S.aspect = c.dataset.ar;
+  document.querySelectorAll('.ar-chip').forEach(x => {
+    const on = x === c;
+    x.classList.toggle('bg-yellow-400', on); x.classList.toggle('text-black', on);
+    x.classList.toggle('bg-neutral-800', !on); x.classList.toggle('text-neutral-300', !on);
+  });
+  layout();
+}));
+
+/* Quick toggles */
+function setSwitch(btn, on){
+  btn.classList.toggle('bg-yellow-400', on);
+  btn.classList.toggle('bg-neutral-700', !on);
+  btn.querySelector('.knob').style.transform = on ? 'translateX(20px)' : 'translateX(0)';
+}
+function markQuick(btn, on){
+  const s = btn.querySelector('span');
+  s.classList.toggle('bg-yellow-400', on); s.classList.toggle('text-black', on);
+  s.classList.toggle('bg-neutral-800', !on);
+}
+function toggleGrid(){
+  S.grid = !S.grid;
+  $('gridOverlay').classList.toggle('hidden', !S.grid);
+  markQuick($('gridToggle'), S.grid);
+  setSwitch($('gridToggle2'), S.grid);
+}
+$('gridToggle').addEventListener('click', toggleGrid);
+$('gridToggle2').addEventListener('click', toggleGrid);
+$('tiltToggle').addEventListener('click', () => {
+  S.tilt = !S.tilt;
+  markQuick($('tiltToggle'), S.tilt);
+  showToast(S.tilt ? 'Tilt-shift on' : 'Tilt-shift off');
+});
+$('macroToggle').addEventListener('click', () => {
+  S.macro = !S.macro;
+  markQuick($('macroToggle'), S.macro);
+  if (S.macro) { setZoomByValue(2); showToast('Super macro — floating tele lens'); }
+});
+$('settingsBtn').addEventListener('click', () => { $('expandPanel').classList.add('hidden'); openSheet('settingsSheet'); });
+
+/* Settings */
+$('wmToggle').addEventListener('click', () => { S.watermark = !S.watermark; setSwitch($('wmToggle'), S.watermark); store.set('xm_wm', S.watermark ? '1' : '0'); });
+$('soundToggle').addEventListener('click', () => { S.sound = !S.sound; setSwitch($('soundToggle'), S.sound); store.set('xm_sound', S.sound ? '1' : '0'); if (S.sound) shutterSound(); });
+$('deviceInput').addEventListener('change', e => { S.device = e.target.value.trim() || 'Xiaomi 14'; store.set('xm_device', S.device); });
+
+/* Flip camera + shutter */
+$('flipBtn').addEventListener('click', () => {
+  if (S.source === 'import') { S.source = 'live'; importedImg = null; $('importChip').classList.add('hidden'); $('importChip').classList.remove('flex'); }
+  S.facing = S.facing === 'environment' ? 'user' : 'environment';
+  startCamera();
+  showToast(S.facing === 'user' ? 'Front camera' : 'Rear camera · Leica Summilux');
+});
+$('shutterBtn').addEventListener('click', () => {
+  if (S.mode === 'video') toggleRecord();
+  else runCapture();
+});
+
+/* ===================== INIT ===================== */
+$('deviceInput').value = S.device;
+setSwitch($('wmToggle'), S.watermark);
+setSwitch($('soundToggle'), S.sound);
+setSwitch($('gridToggle2'), S.grid);
+setProfile('authentic');
+setMode('photo');
+layout();
+startCamera();
+requestAnimationFrame(renderLoop);
+window.addEventListener('load', layout);
 </script>
 </body>
 </html>
