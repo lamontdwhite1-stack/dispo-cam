@@ -104,7 +104,7 @@
           <i class="ph ph-camera-slash text-2xl"></i>
         </div>
         <h3 class="text-base font-semibold mb-1">Live Camera Inactive</h3>
-        <p class="text-xs text-neutral-400 mb-4 max-w-xs">The live camera needs this page open on an HTTPS link (a file preview can't reach the camera) and camera permission allowed for Safari. You can still import a photo and run it through the Leica engine.</p>
+        <p class="text-xs text-neutral-400 mb-4 max-w-xs">The live camera needs this page open on an HTTPS link (a file preview can't reach the camera) and camera permission allowed for Safari. You can still import a photo and run it through the camera engine.</p>
         <div class="flex gap-2">
           <button id="retryBtn" class="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-xs font-semibold shadow-lg"><i class="ph ph-camera mr-1"></i>Start Live Camera</button>
           <button id="importBtnFb" class="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 rounded-lg text-xs font-semibold"><i class="ph ph-image mr-1"></i>Import Photo</button>
@@ -118,7 +118,7 @@
     <!-- Leica look pill + lens line -->
     <div class="flex items-center justify-between mb-2 px-1">
       <button id="lookPill" class="flex items-center gap-2 bg-neutral-900/85 border border-white/10 rounded-full pl-1.5 pr-3 py-1">
-        <span class="leica-red w-5 h-5 rounded-full flex items-center justify-center"><span class="font-serif italic font-bold text-[8px] text-white">L</span></span>
+        <span id="lookPillMark" class="leica-red w-5 h-5 rounded-full flex items-center justify-center"><span id="lookPillMarkText" class="font-serif italic font-bold text-[8px] text-white">L</span></span>
         <span id="lookPillText" class="text-[11px] font-semibold tracking-wide">Leica Authentic</span>
         <i class="ph ph-caret-down text-[10px] text-neutral-400"></i>
       </button>
@@ -193,12 +193,12 @@
   </footer>
 
   <!-- ======= LEICA LOOK SHEET ======= -->
-  <div id="lookSheet" class="sheet hidden fixed inset-x-0 bottom-0 z-40 bg-neutral-950/97 backdrop-blur border-t border-white/10 rounded-t-3xl p-5 pb-8">
+  <div id="lookSheet" class="sheet hidden fixed inset-x-0 bottom-0 z-40 bg-neutral-950/97 backdrop-blur border-t border-white/10 rounded-t-3xl p-5 pb-8 max-h-[86vh] overflow-y-auto">
     <div class="flex items-center justify-between mb-1">
-      <h3 class="font-semibold text-sm">Leica photographic style</h3>
+      <h3 class="font-semibold text-sm">Photographic style</h3>
       <button class="closeSheet text-neutral-400 p-1" data-close="lookSheet"><i class="ph ph-x text-lg"></i></button>
     </div>
-    <p class="text-[11px] text-neutral-500 mb-4">The two Leica looks, tuned the way Xiaomi ships them on the 14.</p>
+    <p class="text-[11px] text-neutral-500 mb-4">Xiaomi Leica looks, plus the iPhone computational pipeline.</p>
     <div class="grid grid-cols-2 gap-3">
       <button class="look-opt text-left rounded-2xl border-2 border-red-600 bg-neutral-900 p-4" data-look="authentic">
         <div class="leica-red w-6 h-6 rounded-full flex items-center justify-center mb-2"><span class="font-serif italic font-bold text-[9px] text-white">L</span></div>
@@ -210,6 +210,44 @@
         <div class="text-sm font-semibold">Leica Vibrant</div>
         <div class="text-[11px] text-neutral-400 mt-1">Brighter, richer color with lifted shadows — the modern, polished Leica look.</div>
       </button>
+      <button class="look-opt col-span-2 text-left rounded-2xl border-2 border-neutral-800 bg-neutral-900 p-4" data-look="iphone">
+        <div class="w-6 h-6 rounded-full bg-white text-black flex items-center justify-center mb-2"><span class="font-bold text-[8px] tracking-tight">iP</span></div>
+        <div class="text-sm font-semibold">iPhone Pipeline</div>
+        <div class="text-[11px] text-neutral-400 mt-1">Edge-preserving bilateral denoise, Smart HDR-style local tone mapping, skin-aware vibrance, warm-neutral color, and restrained micro-contrast.</div>
+      </button>
+    </div>
+    <div id="iphoneControls" class="hidden mt-4 rounded-2xl border border-white/10 bg-neutral-900/80 p-4">
+      <div class="flex items-center justify-between mb-1">
+        <div class="text-sm font-semibold">iPhone pipeline tuning</div>
+        <button id="iphoneReset" class="text-[11px] font-semibold text-yellow-400 px-2 py-1">Reset</button>
+      </div>
+      <p class="text-[11px] text-neutral-500 mb-4">WebGL2 shader controls. Settings save on this device and apply to live view, imports, photos, and video.</p>
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3">
+        <label class="block">
+          <span class="flex items-center justify-between text-[11px] text-neutral-400 mb-1"><span>Denoise</span><span data-iphone-value="denoise" class="font-mono text-neutral-200">0.50</span></span>
+          <input class="iphone-range w-full" type="range" data-iphone-param="denoise" min="0.35" max="0.65" step="0.01" value="0.50">
+        </label>
+        <label class="block">
+          <span class="flex items-center justify-between text-[11px] text-neutral-400 mb-1"><span>Shadow lift</span><span data-iphone-value="shadowLift" class="font-mono text-neutral-200">0.35</span></span>
+          <input class="iphone-range w-full" type="range" data-iphone-param="shadowLift" min="0.25" max="0.45" step="0.01" value="0.35">
+        </label>
+        <label class="block">
+          <span class="flex items-center justify-between text-[11px] text-neutral-400 mb-1"><span>Highlight roll</span><span data-iphone-value="highlightRoll" class="font-mono text-neutral-200">0.40</span></span>
+          <input class="iphone-range w-full" type="range" data-iphone-param="highlightRoll" min="0.30" max="0.50" step="0.01" value="0.40">
+        </label>
+        <label class="block">
+          <span class="flex items-center justify-between text-[11px] text-neutral-400 mb-1"><span>Vibrance</span><span data-iphone-value="vibrance" class="font-mono text-neutral-200">0.17</span></span>
+          <input class="iphone-range w-full" type="range" data-iphone-param="vibrance" min="0.12" max="0.22" step="0.01" value="0.17">
+        </label>
+        <label class="block">
+          <span class="flex items-center justify-between text-[11px] text-neutral-400 mb-1"><span>Sharpness</span><span data-iphone-value="sharpness" class="font-mono text-neutral-200">0.28</span></span>
+          <input class="iphone-range w-full" type="range" data-iphone-param="sharpness" min="0.20" max="0.35" step="0.01" value="0.28">
+        </label>
+        <label class="block">
+          <span class="flex items-center justify-between text-[11px] text-neutral-400 mb-1"><span>Warmth</span><span data-iphone-value="warmth" class="font-mono text-neutral-200">0.055</span></span>
+          <input class="iphone-range w-full" type="range" data-iphone-param="warmth" min="0.03" max="0.08" step="0.005" value="0.055">
+        </label>
+      </div>
     </div>
   </div>
 
@@ -221,6 +259,7 @@
     </div>
     <div class="flex gap-2 overflow-x-auto no-scrollbar" id="filterRow">
       <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="original">Original</button>
+      <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="iphone">iPhone</button>
       <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="authentic">L. Authentic</button>
       <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="vibrant">L. Vibrant</button>
       <button class="filter-chip shrink-0 px-3.5 py-2 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300" data-filter="natural">L. Natural</button>
@@ -281,7 +320,7 @@
           <button class="timer-chip flex-1 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 text-neutral-300" data-timer="10">10s</button>
         </div>
       </div>
-      <p class="text-[11px] text-neutral-500 leading-relaxed">Web replica of the Xiaomi 14 camera with Leica imaging, running on your iPhone camera. Looks are simulated in software — the Leica color science, master lenses and watermark frame are recreated as closely as a browser allows.</p>
+      <p class="text-[11px] text-neutral-500 leading-relaxed">Web replica of the Xiaomi 14 camera with Leica imaging, running on your phone camera. Looks are simulated in software — Leica color science, master lenses, the watermark frame, and the optional iPhone computational pipeline are recreated as closely as a browser allows.</p>
     </div>
   </div>
 
@@ -320,10 +359,40 @@ const store = {
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){ memStore[k]=v; } }
 };
 
+const clampNum = (value, min, max) => Math.min(max, Math.max(min, value));
+const IPHONE_DEFAULTS = {
+  denoise: 0.50,
+  shadowLift: 0.35,
+  highlightRoll: 0.40,
+  vibrance: 0.17,
+  sharpness: 0.28,
+  warmth: 0.055
+};
+const IPHONE_RANGES = {
+  denoise: [0.35, 0.65],
+  shadowLift: [0.25, 0.45],
+  highlightRoll: [0.30, 0.50],
+  vibrance: [0.12, 0.22],
+  sharpness: [0.20, 0.35],
+  warmth: [0.03, 0.08]
+};
+function loadIphoneSettings(){
+  const settings = Object.assign({}, IPHONE_DEFAULTS);
+  try {
+    const saved = JSON.parse(store.get('xm_iphone') || '{}');
+    Object.keys(IPHONE_DEFAULTS).forEach(key => {
+      const value = Number(saved[key]);
+      if (Number.isFinite(value)) settings[key] = clampNum(value, IPHONE_RANGES[key][0], IPHONE_RANGES[key][1]);
+    });
+  } catch(e){}
+  return settings;
+}
+
 /* ============================= STATE ============================= */
 const S = {
   mode: 'photo',            // photo | video | portrait | night | pro | documents | longexp | panorama
-  profile: 'authentic',     // active grade (look or filter)
+  profile: store.get('xm_profile') || 'authentic', // active grade (look or filter)
+  iphone: loadIphoneSettings(),
   zoom: 1, mm: 23, ap: '1.6',
   facing: 'environment',
   aspect: '3:4',
@@ -350,6 +419,7 @@ const PROFILES = {
   original:  { name:'Original',            contrast:1.06, saturation:1.05, brightness:1.00, redBoost:1.00, shadowClip:4,  warmth:0,  vignette:0.10 },
   authentic: { name:'Leica Authentic',     contrast:1.25, saturation:0.96, brightness:0.96, redBoost:1.12, shadowClip:16, warmth:10, vignette:0.45 },
   vibrant:   { name:'Leica Vibrant',       contrast:1.14, saturation:1.24, brightness:1.03, redBoost:1.07, shadowClip:7,  warmth:5,  vignette:0.22 },
+  iphone:    { name:'iPhone Pipeline',     contrast:1.04, saturation:1.08, brightness:1.02, redBoost:1.00, shadowClip:2,  warmth:4,  vignette:0.08, iphone:true },
   natural:   { name:'Leica Natural',       contrast:1.08, saturation:0.92, brightness:1.00, redBoost:1.02, shadowClip:6,  warmth:2,  vignette:0.15 },
   vivid:     { name:'Leica Vivid',         contrast:1.20, saturation:1.38, brightness:1.02, redBoost:1.10, shadowClip:9,  warmth:4,  vignette:0.25 },
   sepia:     { name:'Leica Sepia',         contrast:1.16, saturation:0.55, brightness:1.00, redBoost:1.05, shadowClip:10, warmth:38, vignette:0.35, sepia:true },
@@ -365,6 +435,8 @@ const fallback = $('fallback'), toast = $('toast'), toastMsg = $('toastMsg');
 const work = document.createElement('canvas'), wctx = work.getContext('2d');
 const blurC = document.createElement('canvas'), bctx = blurC.getContext('2d');
 const maskC = document.createElement('canvas'), mctx = maskC.getContext('2d');
+const iphoneSourceCanvas = document.createElement('canvas'), iphoneSourceCtx = iphoneSourceCanvas.getContext('2d');
+const iphoneGLCanvas = document.createElement('canvas');
 let stream = null, importedImg = null, rafId = null;
 let lastShotUrl = null, lastShotKind = 'photo', capturedUrl = null;
 
@@ -430,7 +502,7 @@ fileInput.addEventListener('change', () => {
     fallback.classList.add('hidden');
     $('importChip').classList.remove('hidden');
     $('importChip').classList.add('flex');
-    showToast('Photo imported — Leica engine live on it');
+    showToast(S.profile === 'iphone' ? 'Photo imported — iPhone pipeline live on it' : 'Photo imported — Leica engine live on it');
   };
   img.onerror = () => showToast('Could not read that photo');
   img.src = url;
@@ -488,7 +560,7 @@ function effectiveGrade(){
   if (S.macro) { g.contrast *= 1.09; }
   g.brightness = bright; g.warmth = warm;
   g.hdrLift = S.hdr === 'on' ? 30 : (S.hdr === 'auto' ? 15 : 0);
-  g.grain = 6;
+  g.grain = g.iphone ? 0 : 6;
   return g;
 }
 
@@ -516,10 +588,342 @@ function drawSource(tctx, W, H){
   return true;
 }
 
-/* Full Leica grade pass onto a 2d context at W×H. Returns false if no frame. */
+/* ===================== IPHONE COMPUTATIONAL PIPELINE (WebGL2) ===================== */
+const IPHONE_VERTEX_SHADER = `#version 300 es
+layout(location = 0) in vec2 aPosition;
+out vec2 vUv;
+
+void main() {
+    vUv = vec2(aPosition.x * 0.5 + 0.5, 0.5 - aPosition.y * 0.5);
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+}`;
+
+const IPHONE_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uCameraTex;
+uniform vec2 uTexelSize;       // vec2(1.0 / width, 1.0 / height)
+uniform float uDenoiseStrength; // Recommended: 0.35 - 0.65
+uniform float uShadowLift;      // Recommended: 0.25 - 0.45
+uniform float uHighlightRoll;   // Recommended: 0.30 - 0.50
+uniform float uVibrance;        // Recommended: 0.12 - 0.22
+uniform float uSharpness;       // Recommended: 0.20 - 0.35
+uniform float uWarmth;          // Recommended: 0.03 - 0.08
+uniform float uExposure;        // Camera-app EV / Pro exposure integration
+
+// Rec.709 Luma weights
+float getLuma(vec3 c) {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// Fast sRGB <-> Linear approximations
+vec3 srgbToLinear(vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(2.2));
+}
+
+vec3 linearToSrgb(vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+}
+
+// Stage 1 & 2: Edge-preserving 3x3 bilateral denoise + local luma estimate
+void sampleBilateralAndLocal(vec2 uv, out vec3 denoised, out vec3 localBlur, out vec3 laplacian) {
+    vec3 center = srgbToLinear(texture(uCameraTex, uv).rgb);
+    float centerLuma = getLuma(center);
+
+    vec3 denoiseAccum = vec3(0.0);
+    float weightSum = 0.0;
+
+    vec3 blurAccum = vec3(0.0);
+    float blurWeightSum = 0.0;
+
+    // Sigma controls edge sensitivity (lower = preserves finer detail)
+    float rangeSigma = mix(0.005, 0.045, uDenoiseStrength);
+    float invTwoSigmaSq = 1.0 / (2.0 * rangeSigma * rangeSigma);
+
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            vec2 offset = vec2(float(x), float(y)) * uTexelSize;
+            vec3 sampleCol = srgbToLinear(texture(uCameraTex, uv + offset).rgb);
+            float sampleLuma = getLuma(sampleCol);
+
+            // Spatial Gaussian weight
+            float distSq = float(x * x + y * y);
+            float spatialW = exp(-distSq * 0.5);
+
+            // Range (intensity difference) weight for bilateral denoise
+            float diff = sampleLuma - centerLuma;
+            float rangeW = exp(-(diff * diff) * invTwoSigmaSq);
+
+            float w = spatialW * rangeW;
+            denoiseAccum += sampleCol * w;
+            weightSum += w;
+
+            // Wide local average for tone mapping & sharpening
+            blurAccum += sampleCol * spatialW;
+            blurWeightSum += spatialW;
+        }
+    }
+
+    denoised = denoiseAccum / max(weightSum, 0.0001);
+    localBlur = blurAccum / max(blurWeightSum, 0.0001);
+    laplacian = denoised - localBlur; // High-frequency detail
+}
+
+// Stage 3: Smart HDR-style local tone curve
+vec3 applyLocalToneMapping(vec3 color, vec3 localBlur) {
+    float luma = max(getLuma(color), 0.0001);
+    float localLuma = max(getLuma(localBlur), 0.0001);
+
+    // Lift shadows based on local luminance (prevents flat grey blacks)
+    float shadowMask = pow(1.0 - clamp(localLuma, 0.0, 1.0), 2.2);
+    float shadowGain = 1.0 + (uShadowLift * shadowMask * 1.35);
+
+    // Smooth highlight shoulder (Reinhard-inspired roll-off)
+    float mappedLuma = luma * shadowGain;
+    float whitePoint = mix(2.2, 1.35, uHighlightRoll);
+    mappedLuma = (mappedLuma * (1.0 + mappedLuma / (whitePoint * whitePoint))) / (1.0 + mappedLuma);
+
+    // Preserve chromaticity ratios when scaling luminance
+    return color * (mappedLuma / luma);
+}
+
+// Stage 4: Skin-aware vibrance & subtle Apple warm-neutral color science
+vec3 applyAppleColorScience(vec3 color) {
+    // Subtle warm daylight shift (adds slight amber-red, trims cold blue)
+    color.r *= (1.0 + uWarmth * 0.65);
+    color.g *= (1.0 + uWarmth * 0.15);
+    color.b *= (1.0 - uWarmth * 0.55);
+
+    float luma = getLuma(color);
+    float maxC = max(color.r, max(color.g, color.b));
+    float minC = min(color.r, min(color.g, color.b));
+    float sat = (maxC - minC) / max(maxC, 0.0001);
+
+    // Detect warm skin-tone hue range (red > green > blue) to protect from oversaturation
+    float skinMask = smoothstep(0.0, 0.25, color.r - color.g) * smoothstep(0.0, 0.25, color.g - color.b);
+
+    // Vibrance boosts low-saturation pixels more than high-saturation pixels
+    float vibranceAmount = uVibrance * (1.0 - sat) * (1.0 - skinMask * 0.65);
+    color = mix(vec3(luma), color, 1.0 + vibranceAmount);
+
+    // Gentle S-curve in linear-ish space for clean midtone punch
+    color = clamp(color, 0.0, 1.0);
+    color = mix(color, color * color * (3.0 - 2.0 * color), 0.12);
+
+    return color;
+}
+
+void main() {
+    vec3 denoised;
+    vec3 localBlur;
+    vec3 highFreqDetail;
+
+    // 1 & 2. Clean grain while preserving edges
+    sampleBilateralAndLocal(vUv, denoised, localBlur, highFreqDetail);
+
+    // Camera exposure is applied before local tone mapping so EV and Pro
+    // shutter/ISO controls behave like exposure, not a post-grade brightness lift.
+    vec3 exposed = denoised * uExposure;
+    vec3 exposedLocalBlur = localBlur * uExposure;
+
+    // 3. Local shadow lift + highlight compression
+    vec3 toneMapped = applyLocalToneMapping(exposed, exposedLocalBlur);
+
+    // 4. Natural color balance + skin-protected vibrance
+    vec3 graded = applyAppleColorScience(toneMapped);
+
+    // 5. Restrained micro-contrast (clamped to prevent white edge halos)
+    vec3 detailBoost = clamp(highFreqDetail * uExposure * uSharpness, vec3(-0.06), vec3(0.06));
+    vec3 finalLinear = clamp(graded + detailBoost, 0.0, 1.0);
+
+    fragColor = vec4(linearToSrgb(finalLinear), 1.0);
+}`;
+
+let iphoneGL = null;
+let iphoneProgram = null;
+let iphoneVertexArray = null;
+let iphoneTexture = null;
+let iphoneUniforms = {};
+let iphoneTextureWidth = 0;
+let iphoneTextureHeight = 0;
+let iphoneReady = false;
+let iphoneFailed = false;
+
+iphoneGLCanvas.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  iphoneReady = false;
+  iphoneFailed = true;
+  if (S.profile === 'iphone') showToast('iPhone pipeline lost WebGL — fallback grade active');
+});
+iphoneGLCanvas.addEventListener('webglcontextrestored', () => {
+  iphoneGL = null;
+  iphoneProgram = null;
+  iphoneVertexArray = null;
+  iphoneTexture = null;
+  iphoneUniforms = {};
+  iphoneTextureWidth = 0;
+  iphoneTextureHeight = 0;
+  iphoneReady = false;
+  iphoneFailed = false;
+  if (S.profile === 'iphone') initIphonePipeline();
+});
+
+function compileIphoneShader(type, source){
+  const gl = iphoneGL;
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.warn('iPhone pipeline shader compile failed:', gl.getShaderInfoLog(shader));
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function initIphonePipeline(){
+  if (iphoneReady) return true;
+  if (iphoneFailed) return false;
+  try {
+    iphoneGL = iphoneGLCanvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance'
+    });
+    if (!iphoneGL) throw new Error('WebGL2 is not available');
+
+    const gl = iphoneGL;
+    const vertexShader = compileIphoneShader(gl.VERTEX_SHADER, IPHONE_VERTEX_SHADER);
+    const fragmentShader = compileIphoneShader(gl.FRAGMENT_SHADER, IPHONE_FRAGMENT_SHADER);
+    if (!vertexShader || !fragmentShader) throw new Error('Shader compilation failed');
+
+    iphoneProgram = gl.createProgram();
+    gl.attachShader(iphoneProgram, vertexShader);
+    gl.attachShader(iphoneProgram, fragmentShader);
+    gl.linkProgram(iphoneProgram);
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
+    if (!gl.getProgramParameter(iphoneProgram, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(iphoneProgram) || 'Shader link failed');
+    }
+
+    iphoneVertexArray = gl.createVertexArray();
+    gl.bindVertexArray(iphoneVertexArray);
+    const positionBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    iphoneTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, iphoneTexture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    if (gl.UNPACK_COLORSPACE_CONVERSION_WEBGL) {
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    }
+
+    iphoneUniforms = {};
+    [
+      'uCameraTex', 'uTexelSize', 'uDenoiseStrength', 'uShadowLift',
+      'uHighlightRoll', 'uVibrance', 'uSharpness', 'uWarmth', 'uExposure'
+    ].forEach(name => { iphoneUniforms[name] = gl.getUniformLocation(iphoneProgram, name); });
+
+    iphoneReady = true;
+    return true;
+  } catch(e) {
+    console.warn('iPhone pipeline unavailable:', e);
+    iphoneReady = false;
+    iphoneFailed = true;
+    if (S.profile === 'iphone') showToast('iPhone pipeline needs WebGL2 — fallback grade active');
+    return false;
+  }
+}
+
+function iphoneUniformValues(g){
+  return {
+    uExposure: clampNum(g.brightness / PROFILES.iphone.brightness, 0.35, 2.8),
+    uDenoiseStrength: clampNum(
+      S.iphone.denoise +
+      (S.mode === 'night' ? 0.12 : 0) +
+      (S.mode === 'pro' ? Math.max(0, S.pro.isoGain - 1) * 0.12 : 0) -
+      (S.macro ? 0.05 : 0),
+      0, 0.85
+    ),
+    uShadowLift: clampNum(
+      S.iphone.shadowLift +
+      (S.hdr === 'on' ? 0.08 : (S.hdr === 'auto' ? 0.04 : 0)) +
+      (S.mode === 'night' ? 0.08 : 0),
+      0, 0.65
+    ),
+    uHighlightRoll: clampNum(
+      S.iphone.highlightRoll +
+      (S.hdr === 'on' ? 0.06 : (S.hdr === 'auto' ? 0.03 : 0)),
+      0, 0.70
+    ),
+    uVibrance: clampNum(S.iphone.vibrance + (S.ai ? 0.025 : 0), 0, 0.32),
+    uSharpness: clampNum(S.iphone.sharpness + (S.macro ? 0.05 : 0), 0, 0.50),
+    uWarmth: clampNum(
+      S.iphone.warmth + (g.warmth - PROFILES.iphone.warmth) * 0.002,
+      0, 0.12
+    )
+  };
+}
+
+function renderIphonePipeline(tctx, W, H, g){
+  if (iphoneSourceCanvas.width !== W || iphoneSourceCanvas.height !== H) {
+    iphoneSourceCanvas.width = W;
+    iphoneSourceCanvas.height = H;
+  }
+  iphoneSourceCtx.clearRect(0, 0, W, H);
+  if (!drawSource(iphoneSourceCtx, W, H)) return false;
+  if (!initIphonePipeline()) return false;
+
+  const gl = iphoneGL;
+  if (!gl || gl.isContextLost()) return false;
+  if (iphoneGLCanvas.width !== W || iphoneGLCanvas.height !== H) {
+    iphoneGLCanvas.width = W;
+    iphoneGLCanvas.height = H;
+  }
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(iphoneProgram);
+  gl.bindVertexArray(iphoneVertexArray);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, iphoneTexture);
+  if (iphoneTextureWidth !== W || iphoneTextureHeight !== H) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, iphoneSourceCanvas);
+    iphoneTextureWidth = W;
+    iphoneTextureHeight = H;
+  } else {
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, iphoneSourceCanvas);
+  }
+
+  gl.uniform1i(iphoneUniforms.uCameraTex, 0);
+  gl.uniform2f(iphoneUniforms.uTexelSize, 1 / W, 1 / H);
+  const values = iphoneUniformValues(g);
+  Object.keys(values).forEach(name => gl.uniform1f(iphoneUniforms[name], values[name]));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (gl.isContextLost()) return false;
+
+  tctx.drawImage(iphoneGLCanvas, 0, 0, W, H);
+  return true;
+}
+
+/* Full grade pass onto a 2d context at W×H. Returns false if no frame. */
 function renderOnce(tctx, W, H){
-  if (!drawSource(tctx, W, H)) return false;
   const g = effectiveGrade();
+  if (g.iphone && renderIphonePipeline(tctx, W, H, g)) return true;
+  if (!drawSource(tctx, W, H)) return false;
   const img = tctx.getImageData(0, 0, W, H), d = img.data;
   const contrast = g.contrast, sat = g.saturation, bright = g.brightness;
   const redF = g.redBoost, warm = g.warmth, shadowT = g.shadowClip;
@@ -870,12 +1274,12 @@ function openPreview(kind){
     $('previewImg').classList.add('hidden');
     const pv = $('previewVideo');
     pv.classList.remove('hidden'); pv.src = capturedUrl;
-    $('previewTitle').textContent = 'Video · Xiaomi 14 Leica';
+    $('previewTitle').textContent = S.profile === 'iphone' ? 'Video · iPhone Pipeline' : 'Video · Xiaomi 14 Leica';
   } else {
     $('previewVideo').classList.add('hidden');
     const pi = $('previewImg');
     pi.classList.remove('hidden'); pi.src = capturedUrl;
-    $('previewTitle').textContent = 'Shot on ' + (S.device || 'Xiaomi 14') + ' · Leica';
+    $('previewTitle').textContent = 'Shot on ' + (S.device || 'Xiaomi 14') + ' · ' + (S.profile === 'iphone' ? 'iPhone Pipeline' : 'Leica');
   }
 }
 function closePreview(){
@@ -897,7 +1301,7 @@ $('shareBtn').addEventListener('click', async () => {
     const blob = await (await fetch(capturedUrl)).blob();
     const file = new File([blob], 'xiaomi14-leica.jpg', { type: blob.type || 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Shot on Xiaomi 14 · Leica' });
+      await navigator.share({ files: [file], title: S.profile === 'iphone' ? 'Shot with iPhone Pipeline' : 'Shot on Xiaomi 14 · Leica' });
     } else showToast('Sharing is not available here — use Save');
   } catch(e){}
 });
@@ -919,9 +1323,33 @@ function closeSheets(){ SHEETS.forEach(s => $(s).classList.add('hidden')); }
 document.querySelectorAll('.closeSheet').forEach(b => b.addEventListener('click', closeSheets));
 
 /* ===================== PROFILES / LOOKS ===================== */
+function formatIphoneValue(param, value){
+  return param === 'warmth' ? value.toFixed(3) : value.toFixed(2);
+}
+function updateIphoneControls(){
+  document.querySelectorAll('.iphone-range').forEach(input => {
+    const param = input.dataset.iphoneParam;
+    input.value = S.iphone[param];
+    const label = document.querySelector('[data-iphone-value="' + param + '"]');
+    if (label) label.textContent = formatIphoneValue(param, S.iphone[param]);
+  });
+  $('iphoneControls').classList.toggle('hidden', S.profile !== 'iphone');
+}
 function setProfile(key){
+  if (!PROFILES[key]) key = 'authentic';
   S.profile = key;
+  store.set('xm_profile', key);
   $('lookPillText').textContent = PROFILES[key].name;
+  const mark = $('lookPillMark'), markText = $('lookPillMarkText');
+  if (key === 'iphone') {
+    mark.className = 'w-5 h-5 rounded-full bg-white text-black flex items-center justify-center';
+    markText.className = 'font-bold text-[7px] tracking-tight';
+    markText.textContent = 'iP';
+  } else {
+    mark.className = 'leica-red w-5 h-5 rounded-full flex items-center justify-center';
+    markText.className = 'font-serif italic font-bold text-[8px] text-white';
+    markText.textContent = 'L';
+  }
   document.querySelectorAll('.filter-chip').forEach(ch => {
     const on = ch.dataset.filter === key;
     ch.classList.toggle('bg-white', on); ch.classList.toggle('text-black', on);
@@ -931,11 +1359,28 @@ function setProfile(key){
     const on = o.dataset.look === key;
     o.classList.toggle('border-red-600', on); o.classList.toggle('border-neutral-800', !on);
   });
+  updateIphoneControls();
+  if (key === 'iphone') initIphonePipeline();
 }
+document.querySelectorAll('.iphone-range').forEach(input => {
+  input.addEventListener('input', () => {
+    const param = input.dataset.iphoneParam;
+    S.iphone[param] = clampNum(parseFloat(input.value), IPHONE_RANGES[param][0], IPHONE_RANGES[param][1]);
+    store.set('xm_iphone', JSON.stringify(S.iphone));
+    const label = document.querySelector('[data-iphone-value="' + param + '"]');
+    if (label) label.textContent = formatIphoneValue(param, S.iphone[param]);
+  });
+});
+$('iphoneReset').addEventListener('click', () => {
+  S.iphone = Object.assign({}, IPHONE_DEFAULTS);
+  store.set('xm_iphone', JSON.stringify(S.iphone));
+  updateIphoneControls();
+  showToast('iPhone pipeline reset');
+});
 $('lookPill').addEventListener('click', () => openSheet('lookSheet'));
-document.querySelectorAll('.look-opt').forEach(o => o.addEventListener('click', () => { setProfile(o.dataset.look); closeSheets(); }));
+document.querySelectorAll('.look-opt').forEach(o => o.addEventListener('click', () => { setProfile(o.dataset.look); if (o.dataset.look === 'iphone') showToast('iPhone pipeline on — tune it below'); else closeSheets(); }));
 $('filterBtn').addEventListener('click', () => openSheet('filterSheet'));
-document.querySelectorAll('.filter-chip').forEach(ch => ch.addEventListener('click', () => { setProfile(ch.dataset.filter); closeSheets(); showToast(PROFILES[S.profile].name); }));
+document.querySelectorAll('.filter-chip').forEach(ch => ch.addEventListener('click', () => { setProfile(ch.dataset.filter); closeSheets(); showToast(ch.dataset.filter === 'iphone' ? 'iPhone Pipeline — tap the style pill to tune' : PROFILES[S.profile].name); }));
 
 /* ===================== MODES ===================== */
 function setMode(m){
@@ -1163,7 +1608,7 @@ $('deviceInput').value = S.device;
 setSwitch($('wmToggle'), S.watermark);
 setSwitch($('soundToggle'), S.sound);
 setSwitch($('gridToggle2'), S.grid);
-setProfile('authentic');
+setProfile(S.profile);
 setMode('photo');
 layout();
 startCamera();
